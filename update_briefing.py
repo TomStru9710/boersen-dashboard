@@ -101,7 +101,7 @@ def baro_trend_line(vals, unit=" Pkt"):
     v0, v1 = vals[-1], vals[-2]
     diff = v0 - v1
     arrow = "▲" if diff > 0 else ("▼" if diff < 0 else "▶")
-    t7 = "↗ Aufwärts" if v0 > vals else ("↘ Abwärts" if v0 < vals else "→ Seitwärts")
+    t7 = "↗ Aufwärts" if v0 > vals[0] else ("↘ Abwärts" if v0 < vals[0] else "→ Seitwärts")
     return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:4px">{arrow} {diff:+d}{unit} vs. Gestern ({v1}) • 7T: {t7}</div>'
 def main():
     html = TEMPLATE_FILE.read_text(encoding="utf-8")
