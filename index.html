@@ -125,7 +125,7 @@ tr:hover td{background:rgba(241,245,249,.65)}
       <div class="sub"><strong>Dienstag, 01.12.2026</strong> • S&amp;P 500, Nasdaq, UCITS ETFs &amp; Digital Assets • Hell-Modus</div>
     </div>
     <div class="controls">
-      <div class="badge">Daten-Stand: <strong>Dienstag, 01.12.2026 • 17:57 CET</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>
+      <div class="badge">Daten-Stand: <strong>Dienstag, 01.12.2026 • 18:11 CET</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>
       <button type="button" onclick="refreshAll()">Jetzt aktualisieren</button>
     </div>
   </header>
@@ -133,18 +133,18 @@ tr:hover td{background:rgba(241,245,249,.65)}
   <section class="kpi-grid">
     <div class="card">
       <div class="kpi-label">S&amp;P 500 (Schluss)</div>
-      <div class="kpi-val">7,403.16</div>
-      <div class="up">+0.80% • Live via Yahoo</div>
+      <div class="kpi-val">7,396.63</div>
+      <div class="up">+0.71% (Gestern: 7,344.73) • 7T: ↗</div>
     </div>
     <div class="card">
       <div class="kpi-label">Nasdaq Composite</div>
-      <div class="kpi-val">24,751.77</div>
-      <div class="up">+1.11% • Live via Yahoo</div>
+      <div class="kpi-val">24,720.79</div>
+      <div class="up">+0.99% (Gestern: 24,479.21) • 7T: ↗</div>
     </div>
     <div class="card">
       <div class="kpi-label">Dow Jones Industrial</div>
-      <div class="kpi-val">51,008.46</div>
-      <div class="up">+0.36% • Live via Yahoo</div>
+      <div class="kpi-val">50,976.65</div>
+      <div class="up">+0.30% (Gestern: 50,823.73) • 7T: ↗</div>
     </div>
     <div class="card">
       <div class="kpi-label">Truflation US CPI (Echtzeit)</div>
@@ -158,11 +158,11 @@ tr:hover td{background:rgba(241,245,249,.65)}
       <div>
         <div class="kpi-label">Stock Fear &amp; Greed (0–100)</div>
         <div class="baro-top">
-          <div class="baro-score">74</div>
+          <div class="baro-score">75</div>
           <span class="baro-status st-good">Greed</span>
         </div>
         <div class="scale-wrap">
-          <div class="scale-track"><div class="scale-needle" style="left:74%"></div></div>
+          <div class="scale-track"><div title="Gestern: 68" style="position:absolute;top:-2px;left:68%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div><div class="scale-needle" style="left:75%"></div></div><div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:4px">▲ +7 Pkt vs. Gestern (68) • 7T: ↗ Aufwärts</div>
           <div class="scale-ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
         </div>
       </div>
@@ -188,11 +188,11 @@ tr:hover td{background:rgba(241,245,249,.65)}
       <div>
         <div class="kpi-label">Behavioral Bias • Prof. T. Hens (0–100)</div>
         <div class="baro-top">
-          <div class="baro-score">26</div>
+          <div class="baro-score">25</div>
           <span class="baro-status st-warn">Overconfidence</span>
         </div>
         <div class="scale-wrap">
-          <div class="scale-track"><div class="scale-needle" style="left:26%"></div></div>
+          <div class="scale-track"><div title="Gestern: 32" style="position:absolute;top:-2px;left:32%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div><div class="scale-needle" style="left:25%"></div></div><div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:4px">▼ -7 Pkt vs. Gestern (32) • 7T: ↘ Abwärts</div>
           <div class="scale-ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
         </div>
       </div>
@@ -216,8 +216,7 @@ tr:hover td{background:rgba(241,245,249,.65)}
   </section>
 
   <section class="card">
-    <section class="card"><h2>Vortags-Vergleich &amp; 7-Tage-Trendfolge <span class="tag">Verlauf (Heute vs. Gestern)</span></h2><div class="table-wrap"><table><thead><tr><th>Indikator / Index</th><th>Aktuell</th><th>Gestern</th><th>Vorgestern</th><th>Veränderung &amp; 7-Tage-Trend</th></tr></thead><tbody><tr><td><strong>S&amp;P 500</strong></td><td><strong>7,403.16</strong></td><td>7,344.73</td><td>7,297.49</td><td><span class="pill up">▲ +58</span> <span style="font-size:.76rem;color:var(--muted)">• 7T: <strong>↗ Aufwärts</strong></span></td></tr><tr><td><strong>Nasdaq Composite</strong></td><td><strong>24,751.77</strong></td><td>24,479.21</td><td>24,129.50</td><td><span class="pill up">▲ +273</span> <span style="font-size:.76rem;color:var(--muted)">• 7T: <strong>↗ Aufwärts</strong></span></td></tr><tr><td><strong>Stock Fear &amp; Greed</strong></td><td><strong>74 / 100</strong></td><td>68 / 100</td><td>62 / 100</td><td><span class="pill up">▲ +6 Pkt</span> <span style="font-size:.76rem;color:var(--muted)">• 7T: <strong>↗ Aufwärts</strong></span></td></tr><tr><td><strong>Behavioral Bias (Hens)</strong></td><td><strong>26 / 100</strong></td><td>32 / 100</td><td>38 / 100</td><td><span class="pill down">▼ -6 Pkt</span> <span style="font-size:.76rem;color:var(--muted)">• 7T: <strong>↘ Abwärts</strong></span></td></tr><tr><td><strong>Bitcoin (BTC-USD)</strong></td><td><strong>$60,765</strong></td><td>$59,536</td><td>$59,959</td><td><span class="pill up">▲ +1230$</span> <span style="font-size:.76rem;color:var(--muted)">• 7T: <strong>↗ Aufwärts</strong></span></td></tr></tbody></table></div></section>
-  <h2>Strategic Action &amp; Correlation Matrix <span class="tag">Makro × Behavioral Finance</span></h2>
+    <h2>Strategic Action &amp; Correlation Matrix <span class="tag">Makro × Behavioral Finance</span></h2>
     <div class="matrix-grid">
       <div class="zone-box">
         <div class="zone-head">
@@ -265,14 +264,7 @@ tr:hover td{background:rgba(241,245,249,.65)}
 
     <div class="card">
       <h2>Behavioral Finance Impuls <span class="tag">Prof. Thorsten Hens</span></h2>
-      <div class="news-item"><div class="news-meta">Overconfidence & Recency Bias</div><div class="news-title">Jüngste Kursgewinne werden linear in die Zukunft fortgeschrieben</div><div class="news-desc">In Phasen hoher Gier sinkt die Risikowahrnehmung. Positionslimits einhalten und Teilgewinne konsequent absichern.</div></div><div class="news-item"><div class="news-meta">Herding (Herdenverhalten)</div><div class="news-title">Hohe Mittelzuflüsse in Trendthemen erhöhen das Rückschlagsrisiko</div><div class="news-desc">Nicht jedem Hype hinterherlaufen – Einstiege bei überhitzten Sektoren nur gestaffelt umsetzen.</div></div><div class="news-title">Verluste schmerzen psychologisch rund doppelt so stark wie Gewinne</div>
-        <div class="news-desc">In Phasen mit <em>Extreme Fear</em> neigen Anleger dazu, aus Angst vor weiteren Rücksetzern zu ungünstigen Kursen zu verkaufen.</div>
-      </div>
-      <div class="news-item">
-        <div class="news-meta">Herding &amp; Recency Bias</div>
-        <div class="news-title">Aktuelle Schlagzeilen nicht mit der langfristigen Trendlinie verwechseln</div>
-        <div class="news-desc">Feste Regeln (Sparplan, Zielgewichtung, Positionslimits) helfen, prozyklische Fehlentscheidungen zu vermeiden.</div>
-      </div>
+      <div class="news-item"><div class="news-meta">Overconfidence & Recency Bias</div><div class="news-title">Jüngste Kursgewinne werden linear in die Zukunft fortgeschrieben</div><div class="news-desc">In Phasen hoher Gier sinkt die Risikowahrnehmung. Positionslimits einhalten und Teilgewinne konsequent absichern.</div></div><div class="news-item"><div class="news-meta">Herding (Herdenverhalten)</div><div class="news-title">Hohe Mittelzuflüsse in Trendthemen erhöhen das Rückschlagsrisiko</div><div class="news-desc">Nicht jedem Hype hinterherlaufen – Einstiege bei überhitzten Sektoren nur gestaffelt umsetzen.</div></div>
     </div>
   </section>
 
@@ -282,7 +274,7 @@ tr:hover td{background:rgba(241,245,249,.65)}
       <div class="table-wrap">
         <table>
           <thead><tr><th>#</th><th>Ticker</th><th>Perf.</th><th>Katalysator</th></tr></thead>
-          <tbody><tr><td>1</td><td><strong>TSLA</strong></td><td><span class="pill up">+2.68%</span></td><td>Tesla ($424.80)</td></tr><tr><td>2</td><td><strong>SNOW</strong></td><td><span class="pill up">+3.45%</span></td><td>Snowflake ($301.25)</td></tr><tr><td>3</td><td><strong>SMCI</strong></td><td><span class="pill up">+8.03%</span></td><td>Super Micro ($25.69)</td></tr><tr><td>4</td><td><strong>QCOM</strong></td><td><span class="pill up">-1.35%</span></td><td>Qualcomm ($168.43)</td></tr><tr><td>5</td><td><strong>PLTR</strong></td><td><span class="pill up">+6.96%</span></td><td>Palantir ($180.11)</td></tr><tr><td>6</td><td><strong>ORCL</strong></td><td><span class="pill up">-0.48%</span></td><td>Oracle ($109.92)</td></tr><tr><td>7</td><td><strong>NVDA</strong></td><td><span class="pill up">+3.28%</span></td><td>NVIDIA ($157.56)</td></tr><tr><td>8</td><td><strong>NFLX</strong></td><td><span class="pill up">-0.28%</span></td><td>Netflix ($61.41)</td></tr></tbody>
+          <tbody><tr><td>1</td><td><strong>MSTR</strong></td><td><span class="pill up">+8.58%</span></td><td>Strategy ($86.38)</td></tr><tr><td>2</td><td><strong>SMCI</strong></td><td><span class="pill up">+8.20%</span></td><td>Super Micro ($25.73)</td></tr><tr><td>3</td><td><strong>COIN</strong></td><td><span class="pill up">+8.06%</span></td><td>Coinbase ($112.28)</td></tr><tr><td>4</td><td><strong>AMD</strong></td><td><span class="pill up">+7.45%</span></td><td>AMD ($459.65)</td></tr><tr><td>5</td><td><strong>PLTR</strong></td><td><span class="pill up">+6.74%</span></td><td>Palantir ($179.74)</td></tr><tr><td>6</td><td><strong>AVGO</strong></td><td><span class="pill up">+5.64%</span></td><td>Broadcom ($342.58)</td></tr><tr><td>7</td><td><strong>INTC</strong></td><td><span class="pill up">+4.97%</span></td><td>Intel ($62.15)</td></tr><tr><td>8</td><td><strong>MU</strong></td><td><span class="pill up">+4.08%</span></td><td>Micron ($718.64)</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -292,7 +284,7 @@ tr:hover td{background:rgba(241,245,249,.65)}
       <div class="table-wrap">
         <table>
           <thead><tr><th>#</th><th>Ticker</th><th>Perf.</th><th>Katalysator</th></tr></thead>
-          <tbody><tr><td>1</td><td><strong>AAPL</strong></td><td><span class="pill down">-0.93%</span></td><td>Apple ($350.70)</td></tr><tr><td>2</td><td><strong>AMD</strong></td><td><span class="pill down">+7.87%</span></td><td>AMD ($461.45)</td></tr><tr><td>3</td><td><strong>AMZN</strong></td><td><span class="pill down">-0.94%</span></td><td>Amazon ($256.32)</td></tr><tr><td>4</td><td><strong>AVGO</strong></td><td><span class="pill down">+5.70%</span></td><td>Broadcom ($342.79)</td></tr><tr><td>5</td><td><strong>COIN</strong></td><td><span class="pill down">+8.46%</span></td><td>Coinbase ($112.70)</td></tr><tr><td>6</td><td><strong>CRM</strong></td><td><span class="pill down">+0.02%</span></td><td>Salesforce ($193.60)</td></tr><tr><td>7</td><td><strong>GOOGL</strong></td><td><span class="pill down">+1.37%</span></td><td>Alphabet ($299.19)</td></tr><tr><td>8</td><td><strong>INTC</strong></td><td><span class="pill down">+5.21%</span></td><td>Intel ($62.29)</td></tr></tbody>
+          <tbody><tr><td>1</td><td><strong>MSFT</strong></td><td><span class="pill down">-2.68%</span></td><td>Microsoft ($474.12)</td></tr><tr><td>2</td><td><strong>QCOM</strong></td><td><span class="pill down">-1.28%</span></td><td>Qualcomm ($168.54)</td></tr><tr><td>3</td><td><strong>AMZN</strong></td><td><span class="pill down">-0.99%</span></td><td>Amazon ($256.17)</td></tr><tr><td>4</td><td><strong>AAPL</strong></td><td><span class="pill down">-0.97%</span></td><td>Apple ($350.56)</td></tr><tr><td>5</td><td><strong>ORCL</strong></td><td><span class="pill down">-0.81%</span></td><td>Oracle ($109.55)</td></tr><tr><td>6</td><td><strong>NFLX</strong></td><td><span class="pill down">-0.38%</span></td><td>Netflix ($61.35)</td></tr><tr><td>7</td><td><strong>CRM</strong></td><td><span class="pill down">+0.04%</span></td><td>Salesforce ($193.63)</td></tr><tr><td>8</td><td><strong>GOOGL</strong></td><td><span class="pill down">+1.29%</span></td><td>Alphabet ($298.98)</td></tr></tbody>
         </table>
       </div>
     </div>
