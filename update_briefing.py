@@ -31,15 +31,7 @@ WATCH_STOCKS = {
     "SMCI": "Super Micro", "SNOW": "Snowflake", "COIN": "Coinbase", "MSTR": "Strategy"
 }
 
-CRYPTOS_META = [
-    ("bitcoin", "BTC", "Bitcoin", "Digital Gold & Leitwährung"),
-    ("ethereum", "ETH", "Ethereum", "Smart Contracts & DeFi-Basis"),
-    ("ripple", "XRP", "XRP", "Zahlungsnetzwerk"),
-    ("solana", "SOL", "Solana", "High-Speed L1-Netzwerk"),
-    ("aave", "AAVE", "Aave", "DeFi-Kreditprotokoll"),
-    ("cardano", "ADA", "Cardano", "PoS-Smart-Contract-Plattform"),
-    ("dogecoin", "DOGE", "Dogecoin", "High-Beta Sentiment-Asset"),
-]
+CRYPTO_IDS = "bitcoin,ethereum,ripple,solana,aave,cardano,dogecoin"
 
 
 def get_hist(sym, period="14d"):
@@ -101,13 +93,11 @@ def build_hens_box(sfg):
 def baro_trend_line(vals, unit=" Pkt"):
     if len(vals) < 2:
         return ""
-    v0, v1 = vals[-1], vals[-2]
+    v0, v1, v_first = vals[-1], vals[-2], vals.__getitem__(0)
     diff = v0 - v1
     arrow = "▲" if diff > 0 else ("▼" if diff < 0 else "▶")
-    t7 = "↗ Aufwärts" if v0 > vals[0] else ("↘ Abwärts" if v0 < vals[0] else "→ Seitwärts")
+    t7 = "↗ Aufwärts" if v0 > v_first else ("↘ Abwärts" if v0 < v_first else "→ Seitwärts")
     return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {diff:+d}{unit} vs. Gestern ({v1}) • 7T: {t7}</div>'
-
-
 def main():
     html = TEMPLATE_FILE.read_text(encoding="utf-8")
     now = datetime.now(ZoneInfo("Europe/Vienna"))
@@ -129,7 +119,7 @@ def main():
     for lbl, arr in [(r"S&amp;P 500[^<]*", sp_h), (r"Nasdaq Composite[^<]*", nq_h), (r"Dow Jones Industrial[^<]*", dj_h)]:
         if len(arr) >= 2:
             pct = ((arr[-1] - arr[-2]) / arr[-2]) * 100
-            t7 = "↗" if arr[-1] > arr[0] else "↘"
+            t7 = "↗" if arr[-1] > arr.__getitem__(0) else "↘"
             cls = "up" if pct >= 0 else "down"
             info_txt = f"{pct:+.2f}% (Gestern: {arr[-2]:,.2f}) • 7T: {t7}"
             html = re.sub(
@@ -137,6 +127,7 @@ def main():
                 rf"\g<1>{arr[-1]:,.2f}\g<2>{cls}\g<3>{info_txt}\g<4>",
                 html, count=1
             )
+
     sfg_h = [max(5, min(95, int(round(100 - (v - 12) * 3.2)))) for v in vx_h] if vx_h else list((50,))
     sfg = sfg_h[-1]
     sfg_prev = sfg_h[-2] if len(sfg_h) >= 2 else sfg
@@ -148,7 +139,6 @@ def main():
         rf'\g<1>{sfg}\g<2>{st_cls}\g<3>{sfg_lbl}\g<4>{prev_pin_sfg}\g<5>{sfg}\g<6>{baro_trend_line(sfg_h)}',
         html, count=1, flags=re.S
     )
-
     hens_h = [max(10, min(95, 100 - x)) for x in sfg_h]
     hens = hens_h[-1]
     hens_prev = hens_h[-2] if len(hens_h) >= 2 else hens
@@ -161,19 +151,14 @@ def main():
     )
 
     active_idx = 0 if sfg < 35 else (1 if sfg <= 65 else 2)
-    default_pills = [
-        '<span class="zone-pill pill-buy">Fear (&lt; 35)</span>',
-        '<span class="zone-pill pill-hold">Neutral (35–65)</span>',
-        '<span class="zone-pill pill-sell">Greed (&gt; 65)</span>',
-    ]
-    zones = re.findall(r'<div class="zone-box[^"]*">.*?</div>\s*</div>', html, flags=re.S)
-    for i, z in enumerate(zones[:3]):
-        zc = re.sub(r'<div class="zone-box[^"]*">', '<div class="zone-box">', z, count=1)
-        zc = re.sub(r'<span class="zone-pill [^"]+">[^<]+</span>', default_pills[i], zc, count=1)
-        if i == active_idx:
-            zc = zc.replace('<div class="zone-box">', '<div class="zone-box active-zone">', 1)
-            zc = re.sub(r'<span class="zone-pill ([^"]+)">[^<]+</span>', r'<span class="zone-pill \1">Aktive Zone</span>', zc, count=1)
-        html = html.replace(z, zc, 1)
+    html = html.replace('class="zone-box active-zone"', 'class="zone-box"')
+    parts = html.split('<div class="zone-box">')
+    if len(parts) >= 4:
+        target_part = parts[active_idx + 1]
+        target_part = re.sub(r'<span class="zone-pill ([^"]+)">[^<]+</span>', r'<span class="zone-pill \1">Aktive Zone</span>', target_part, count=1)
+        parts[active_idx + 1] = ' active-zone">' + target_part
+        html = '<div class="zone-box">'.join(parts[:active_idx + 1]) + '<div class="zone-box' + '<div class="zone-box">'.join(parts[active_idx + 1:])
+
     cfg_h = list((11,))
     try:
         r = requests.get("https://alternative.me", timeout=6)
@@ -189,7 +174,6 @@ def main():
             )
     except Exception:
         pass
-
     news_html = fetch_yahoo_news()
     if news_html:
         html = re.sub(r'(<h2>Executive Market News Summary.*?</h2>).*?(</div>\s*<div class="card">\s*<h2>Behavioral Finance Impuls)', rf'\g<1>\n      {news_html}\n    \g<2>', html, count=1, flags=re.S)
@@ -203,7 +187,7 @@ def main():
             if len(c) >= 2:
                 last, prev = float(c.iloc[-1]), float(c.iloc[-2])
                 res.append((sym, name, last, ((last - prev) / prev) * 100))
-        res.sort(key=lambda x: x, reverse=True)
+        res.sort(key=lambda x: x.__getitem__(3), reverse=True)
         if len(res) >= 8:
             g_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill up">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(res[:8]))
             l_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill down">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(reversed(res[-8:])))
@@ -216,34 +200,37 @@ def main():
         lbl = (now + timedelta(days=idx)).strftime("%a, %d. %b")
         html = re.sub(rf'data-day="{tag}">[^<]+<', f'data-day="{tag}">Tag {idx+1}: {lbl}<', html)
 
+    live_etfs = {}
     for isin, ticker in KNOWN_EUR_TICKERS.items():
         c = [round(x, 2) for x in get_hist(ticker, "1y")]
         if len(c) >= 2:
             last, prev = c[-1], c[-2]
             pct = ((last - prev) / prev) * 100
-            series = {"1M": c[-22:], "6M": c[-126::5], "1Y": c[::10]}
-            html = re.sub(
-                rf'(isin:\s*"{isin}".*?price:\s*")[^"]+(".*?chg:\s*")[^"]+(".*?up:\s*)(?:true|false)(.*?series:\s*)\{{.*?\}}\s*\}}',
-                rf'\g<1>€{last:,.2f}\g<2>{pct:+.2f}%\g<3>{"true" if pct >= 0 else "false"}\g<4>{json.dumps(series)}}}',
-                html, count=1, flags=re.S
-            )
+            live_etfs[isin] = {"price": f"€{last:,.2f}", "chg": f"{pct:+.2f}%", "up": pct >= 0, "series": {"1M": c[-22:], "6M": c[-126::5], "1Y": c[::10]}}
 
+    live_cryptos = {}
     try:
-        ids = ",".join(c for c in CRYPTOS_META)
-        r = requests.get(f"https://coingecko.com{ids}&vs_currencies=usd&include_24hr_change=true", timeout=6)
-        data = r.json() if r.ok else {}
-        c_list = []
-        for cid, sym, name, role in CRYPTOS_META:
-            d = data.get(cid, {})
-            if "usd" in d:
-                p = float(d["usd"])
-                p_str = f"${p:,.4f}" if p < 1 else f"${p:,.2f}"
-                chg = float(d.get("usd_24h_change", 0.0))
-                c_list.append({"id": cid, "sym": sym, "name": name, "fallback": p_str, "chgFallback": f"{chg:+.2f}%", "role": role})
-        if c_list:
-            html = re.sub(r"const CRYPTOS\s*=\s*\[.*?\];", f"const CRYPTOS = {json.dumps(c_list, ensure_ascii=False)};", html, count=1, flags=re.S)
+        r = requests.get(f"https://coingecko.com{CRYPTO_IDS}&vs_currencies=usd&include_24hr_change=true", timeout=6)
+        if r.ok:
+            live_cryptos = r.json()
     except Exception:
         pass
+
+    patch_js = f"""<script>
+window.addEventListener('DOMContentLoaded', function() {{
+  try {{
+    const le = {json.dumps(live_etfs)};
+    if (typeof ETFS !== 'undefined') {{
+      ETFS.forEach(e => {{ if (le[e.isin]) Object.assign(e, le[e.isin]); }});
+      if (typeof renderEtfs === 'function') renderEtfs();
+    }}
+    const lc = {json.dumps(live_cryptos)};
+    if (Object.keys(lc).length && typeof renderCrypto === 'function') renderCrypto(lc);
+  }} catch (err) {{ console.error(err); }}
+}});
+</script>
+</body>"""
+    html = html.replace("</body>", patch_js, 1)
 
     hist_log = json.loads(HISTORY_FILE.read_text(encoding="utf-8")) if HISTORY_FILE.exists() else {}
     hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1]}
