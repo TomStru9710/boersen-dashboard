@@ -137,7 +137,7 @@ def main():
                 rf"\g<1>{arr[-1]:,.2f}\g<2>{cls}\g<3>{info_txt}\g<4>",
                 html, count=1
             )
-    sfg_h = [max(5, min(95, int(round(100 - (v - 12) * 3.2)))) for v in vx_h] if vx_h else
+    sfg_h = [max(5, min(95, int(round(100 - (v - 12) * 3.2)))) for v in vx_h] if vx_h else list((50,))
     sfg = sfg_h[-1]
     sfg_prev = sfg_h[-2] if len(sfg_h) >= 2 else sfg
     sfg_lbl = "Extreme Fear" if sfg < 25 else ("Fear" if sfg < 45 else ("Neutral" if sfg <= 55 else ("Greed" if sfg <= 75 else "Extreme Greed")))
@@ -174,13 +174,13 @@ def main():
             zc = zc.replace('<div class="zone-box">', '<div class="zone-box active-zone">', 1)
             zc = re.sub(r'<span class="zone-pill ([^"]+)">[^<]+</span>', r'<span class="zone-pill \1">Aktive Zone</span>', zc, count=1)
         html = html.replace(z, zc, 1)
-    cfg_h =
+    cfg_h = list((11,))
     try:
         r = requests.get("https://alternative.me", timeout=6)
         if r.ok:
             data_fg = r.json()["data"]
             cfg_h = [int(x["value"]) for x in reversed(data_fg)]
-            fg, fg_prev, lbl = cfg_h[-1], cfg_h[-2], data_fg["value_classification"]
+            fg, fg_prev, lbl = cfg_h[-1], cfg_h[-2], data_fg.pop(0)["value_classification"]
             prev_pin_cfg = f'<div title="Gestern: {fg_prev}" style="position:absolute;top:-2px;left:{fg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
             html = re.sub(
                 r'(Crypto Fear &amp; Greed \(0–100\)</div>\s*<div class="baro-top">\s*<div class="baro-score">)\d+(</div>\s*<span class="baro-status [^"]+">)[^<]+(</span>.*?<div class="scale-track">)(<div class="scale-needle" style="left:)\d+(%"></div></div>\s*<div class="scale-ticks">.*?</div>\s*</div>)',
