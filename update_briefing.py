@@ -13,9 +13,14 @@ OUTPUT_FILE = BASE_DIR / "index.html"
 HISTORY_FILE = BASE_DIR / "history.json"
 
 KNOWN_EUR_TICKERS = {
-    "IE00B3YLTY66": "SPYI.DE", "IE00B6R52259": "IUSQ.DE", "IE00B4L5Y983": "EUNL.DE",
-    "IE000L6ZMMC4": "FWRA.DE", "IE00B5BMR087": "SXR8.DE", "IE00B53SZB19": "SXRV.DE",
-    "IE00BWBXM617": "ZPDH.DE", "LU1900066033": "CHIP.PA",
+    "IE00B3YLTY66": "SPYI.DE",
+    "IE00B6R52259": "IUSQ.DE",
+    "IE00B4L5Y983": "EUNL.DE",
+    "IE000L6ZMMC4": "FWRA.DE",
+    "IE00B5BMR087": "SXR8.DE",
+    "IE00B53SZB19": "SXRV.DE",
+    "IE00BWBXM617": "ZPDH.DE",
+    "LU1900066033": "CHIP.PA",
 }
 
 WATCH_STOCKS = {
@@ -68,8 +73,6 @@ def fetch_yahoo_news():
         except Exception:
             continue
     return "".join(items) if items else None
-
-
 def build_hens_box(sfg):
     if sfg < 35:
         items = [
@@ -102,7 +105,9 @@ def baro_trend_line(vals, unit=" Pkt"):
     diff = v0 - v1
     arrow = "▲" if diff > 0 else ("▼" if diff < 0 else "▶")
     t7 = "↗ Aufwärts" if v0 > vals[0] else ("↘ Abwärts" if v0 < vals[0] else "→ Seitwärts")
-    return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:4px">{arrow} {diff:+d}{unit} vs. Gestern ({v1}) • 7T: {t7}</div>'
+    return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {diff:+d}{unit} vs. Gestern ({v1}) • 7T: {t7}</div>'
+
+
 def main():
     html = TEMPLATE_FILE.read_text(encoding="utf-8")
     now = datetime.now(ZoneInfo("Europe/Vienna"))
@@ -110,7 +115,11 @@ def main():
     date_de = f"{wd}, {now.strftime('%d.%m.%Y')}"
     stamp = f"{date_de} • {now.strftime('%H:%M CET')}"
 
-    html = re.sub(r'(<div class="sub">).*?(</div>)', rf'\g<1><strong>{date_de}</strong> • S&amp;P 500, Nasdaq, UCITS ETFs &amp; Digital Assets • Hell-Modus\g<2>', html, count=1)
+    html = re.sub(
+        r'(<div class="sub">).*?(</div>)',
+        rf'\g<1><strong>{date_de}</strong> • S&amp;P 500, Nasdaq, UCITS ETFs &amp; Digital Assets • Hell-Modus\g<2>',
+        html, count=1
+    )
 
     sp_h = get_hist("^GSPC", "14d")[-7:]
     nq_h = get_hist("^IXIC", "14d")[-7:]
@@ -123,16 +132,19 @@ def main():
             t7 = "↗" if arr[-1] > arr[0] else "↘"
             cls = "up" if pct >= 0 else "down"
             info_txt = f"{pct:+.2f}% (Gestern: {arr[-2]:,.2f}) • 7T: {t7}"
-            html = re.sub(rf'(<div class="kpi-label">{lbl}</div>\s*<div class="kpi-val">)[^<]+(</div>\s*<div class=")(?:up|down)(">)[^<]+(</div>)', rf"\g<1>{arr[-1]:,.2f}\g<2>{cls}\g<3>{info_txt}\g<4>", html, count=1)
-
-    sfg_h = [max(5, min(95, int(round(100 - (v - 12) * 3.2)))) for v in vx_h] if vx_h else [15, 15]
+            html = re.sub(
+                rf'(<div class="kpi-label">{lbl}</div>\s*<div class="kpi-val">)[^<]+(</div>\s*<div class=")(?:up|down)(">)[^<]+(</div>)',
+                rf"\g<1>{arr[-1]:,.2f}\g<2>{cls}\g<3>{info_txt}\g<4>",
+                html, count=1
+            )
+    sfg_h = [max(5, min(95, int(round(100 - (v - 12) * 3.2)))) for v in vx_h] if vx_h else
     sfg = sfg_h[-1]
     sfg_prev = sfg_h[-2] if len(sfg_h) >= 2 else sfg
     sfg_lbl = "Extreme Fear" if sfg < 25 else ("Fear" if sfg < 45 else ("Neutral" if sfg <= 55 else ("Greed" if sfg <= 75 else "Extreme Greed")))
     st_cls = "st-fear" if sfg < 35 else ("st-warn" if sfg <= 65 else "st-good")
     prev_pin_sfg = f'<div title="Gestern: {sfg_prev}" style="position:absolute;top:-2px;left:{sfg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
     html = re.sub(
-        r'(Stock Fear &amp; Greed \(0–100\)</div>\s*<div class="baro-top">\s*<div class="baro-score">)\d+(</div>\s*<span class="baro-status )[^"]+(">)[^<]+(</span>.*?<div class="scale-track">)(<div class="scale-needle" style="left:)\d+(%"></div></div>)',
+        r'(Stock Fear &amp; Greed \(0–100\)</div>\s*<div class="baro-top">\s*<div class="baro-score">)\d+(</div>\s*<span class="baro-status )[^"]+(">)[^<]+(</span>.*?<div class="scale-track">)(<div class="scale-needle" style="left:)\d+(%"></div></div>\s*<div class="scale-ticks">.*?</div>\s*</div>)',
         rf'\g<1>{sfg}\g<2>{st_cls}\g<3>{sfg_lbl}\g<4>{prev_pin_sfg}\g<5>{sfg}\g<6>{baro_trend_line(sfg_h)}',
         html, count=1, flags=re.S
     )
@@ -143,47 +155,46 @@ def main():
     hens_lbl = "Verlustaversion" if hens >= 60 else ("Ausgeglichen" if hens >= 35 else "Overconfidence")
     prev_pin_hens = f'<div title="Gestern: {hens_prev}" style="position:absolute;top:-2px;left:{hens_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
     html = re.sub(
-        r'(Behavioral Bias • Prof\. T\. Hens \(0–100\)</div>\s*<div class="baro-top">\s*<div class="baro-score">)\d+(</div>\s*<span class="baro-status [^"]+">)[^<]+(</span>.*?<div class="scale-track">)(<div class="scale-needle" style="left:)\d+(%"></div></div>)',
+        r'(Behavioral Bias • Prof\. T\. Hens \(0–100\)</div>\s*<div class="baro-top">\s*<div class="baro-score">)\d+(</div>\s*<span class="baro-status [^"]+">)[^<]+(</span>.*?<div class="scale-track">)(<div class="scale-needle" style="left:)\d+(%"></div></div>\s*<div class="scale-ticks">.*?</div>\s*</div>)',
         rf'\g<1>{hens}\g<2>{hens_lbl}\g<3>{prev_pin_hens}\g<4>{hens}\g<5>{baro_trend_line(hens_h)}',
         html, count=1, flags=re.S
     )
 
-    # Aktive Zone in Correlation Matrix sauber setzen (0=Kaufen, 1=Halten, 2=Verkaufen)
     active_idx = 0 if sfg < 35 else (1 if sfg <= 65 else 2)
-    default_pills = ['<span class="zone-pill pill-buy">Fear (&lt; 35)</span>', '<span class="zone-pill pill-hold">Neutral (35–65)</span>', '<span class="zone-pill pill-sell">Greed (&gt; 65)</span>']
+    default_pills = [
+        '<span class="zone-pill pill-buy">Fear (&lt; 35)</span>',
+        '<span class="zone-pill pill-hold">Neutral (35–65)</span>',
+        '<span class="zone-pill pill-sell">Greed (&gt; 65)</span>',
+    ]
     zones = re.findall(r'<div class="zone-box[^"]*">.*?</div>\s*</div>', html, flags=re.S)
     for i, z in enumerate(zones[:3]):
-        zc = z.replace(" active-zone", "")
+        zc = re.sub(r'<div class="zone-box[^"]*">', '<div class="zone-box">', z, count=1)
         zc = re.sub(r'<span class="zone-pill [^"]+">[^<]+</span>', default_pills[i], zc, count=1)
         if i == active_idx:
             zc = zc.replace('<div class="zone-box">', '<div class="zone-box active-zone">', 1)
             zc = re.sub(r'<span class="zone-pill ([^"]+)">[^<]+</span>', r'<span class="zone-pill \1">Aktive Zone</span>', zc, count=1)
         html = html.replace(z, zc, 1)
-
-    # Crypto Fear & Greed (7 Tage)
-    cfg_h = [11, 11]
+    cfg_h =
     try:
         r = requests.get("https://alternative.me", timeout=6)
         if r.ok:
             data_fg = r.json()["data"]
             cfg_h = [int(x["value"]) for x in reversed(data_fg)]
-            fg, fg_prev, lbl = cfg_h[-1], cfg_h[-2], data_fg[0]["value_classification"]
+            fg, fg_prev, lbl = cfg_h[-1], cfg_h[-2], data_fg["value_classification"]
             prev_pin_cfg = f'<div title="Gestern: {fg_prev}" style="position:absolute;top:-2px;left:{fg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
             html = re.sub(
-                r'(Crypto Fear &amp; Greed \(0–100\)</div>\s*<div class="baro-top">\s*<div class="baro-score">)\d+(</div>\s*<span class="baro-status [^"]+">)[^<]+(</span>.*?<div class="scale-track">)(<div class="scale-needle" style="left:)\d+(%"></div></div>)',
+                r'(Crypto Fear &amp; Greed \(0–100\)</div>\s*<div class="baro-top">\s*<div class="baro-score">)\d+(</div>\s*<span class="baro-status [^"]+">)[^<]+(</span>.*?<div class="scale-track">)(<div class="scale-needle" style="left:)\d+(%"></div></div>\s*<div class="scale-ticks">.*?</div>\s*</div>)',
                 rf'\g<1>{fg}\g<2>{lbl}\g<3>{prev_pin_cfg}\g<4>{fg}\g<5>{baro_trend_line(cfg_h)}',
                 html, count=1, flags=re.S
             )
     except Exception:
         pass
 
-    # News & Prof. Hens komplett ersetzen
     news_html = fetch_yahoo_news()
     if news_html:
         html = re.sub(r'(<h2>Executive Market News Summary.*?</h2>).*?(</div>\s*<div class="card">\s*<h2>Behavioral Finance Impuls)', rf'\g<1>\n      {news_html}\n    \g<2>', html, count=1, flags=re.S)
     html = re.sub(r'(<h2>Behavioral Finance Impuls.*?</h2>).*?(</div>\s*</section>)', rf'\g<1>\n      {build_hens_box(sfg)}\n    \g<2>', html, count=1, flags=re.S)
 
-    # Top 8 Gainers & Losers
     try:
         df = yf.download(list(WATCH_STOCKS.keys()), period="5d", group_by="ticker", progress=False, threads=True, timeout=10)
         res = []
@@ -192,7 +203,7 @@ def main():
             if len(c) >= 2:
                 last, prev = float(c.iloc[-1]), float(c.iloc[-2])
                 res.append((sym, name, last, ((last - prev) / prev) * 100))
-        res.sort(key=lambda x: x[3], reverse=True)
+        res.sort(key=lambda x: x, reverse=True)
         if len(res) >= 8:
             g_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill up">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(res[:8]))
             l_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill down">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(reversed(res[-8:])))
@@ -201,7 +212,6 @@ def main():
     except Exception:
         pass
 
-    # Kalender & ETFs & Kryptos
     for idx, tag in enumerate(("tag1", "tag2", "tag3")):
         lbl = (now + timedelta(days=idx)).strftime("%a, %d. %b")
         html = re.sub(rf'data-day="{tag}">[^<]+<', f'data-day="{tag}">Tag {idx+1}: {lbl}<', html)
@@ -212,22 +222,26 @@ def main():
             last, prev = c[-1], c[-2]
             pct = ((last - prev) / prev) * 100
             series = {"1M": c[-22:], "6M": c[-126::5], "1Y": c[::10]}
-            html = re.sub(rf'(isin:\s*"{isin}".*?price:\s*")[^"]+(".*?chg:\s*")[^"]+(".*?up:\s*)(?:true|false)(.*?series:\s*)\{{.*?\}}\s*\}}', rf'\g<1>€{last:,.2f}\g<2>{pct:+.2f}%\g<3>{"true" if pct >= 0 else "false"}\g<4>{json.dumps(series)}}}', html, count=1, flags=re.S)
+            html = re.sub(
+                rf'(isin:\s*"{isin}".*?price:\s*")[^"]+(".*?chg:\s*")[^"]+(".*?up:\s*)(?:true|false)(.*?series:\s*)\{{.*?\}}\s*\}}',
+                rf'\g<1>€{last:,.2f}\g<2>{pct:+.2f}%\g<3>{"true" if pct >= 0 else "false"}\g<4>{json.dumps(series)}}}',
+                html, count=1, flags=re.S
+            )
 
     try:
-        ids = ",".join(c[0] for c in CRYPTOS_META)
+        ids = ",".join(c for c in CRYPTOS_META)
         r = requests.get(f"https://coingecko.com{ids}&vs_currencies=usd&include_24hr_change=true", timeout=6)
         data = r.json() if r.ok else {}
-        c_js = []
+        c_list = []
         for cid, sym, name, role in CRYPTOS_META:
             d = data.get(cid, {})
             if "usd" in d:
                 p = float(d["usd"])
                 p_str = f"${p:,.4f}" if p < 1 else f"${p:,.2f}"
                 chg = float(d.get("usd_24h_change", 0.0))
-                c_js.append(f'  {{id:"{cid}",sym:"{sym}",name:"{name}",fallback:"{p_str}",chgFallback:"{chg:+.2f}%",role:"{role}"}}')
-        if c_js:
-            html = re.sub(r"const CRYPTOS\s*=\s*\[.*?\];", "const CRYPTOS = [\n" + ",\n".join(c_js) + "\n];", html, count=1, flags=re.S)
+                c_list.append({"id": cid, "sym": sym, "name": name, "fallback": p_str, "chgFallback": f"{chg:+.2f}%", "role": role})
+        if c_list:
+            html = re.sub(r"const CRYPTOS\s*=\s*\[.*?\];", f"const CRYPTOS = {json.dumps(c_list, ensure_ascii=False)};", html, count=1, flags=re.S)
     except Exception:
         pass
 
