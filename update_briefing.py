@@ -1,7 +1,3 @@
-BASE_DIR = Path(__file__).resolve().parent
-TEMPLATE_FILE = BASE_DIR / "template.html"
-OUTPUT_FILE = BASE_DIR / "index.html"
-
 import json
 import re
 from datetime import datetime
@@ -9,6 +5,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
 import yfinance as yf
+
+BASE_DIR = Path(__file__).resolve().parent
+TEMPLATE_FILE = BASE_DIR / "template.html"
+OUTPUT_FILE = BASE_DIR / "index.html"
 
 BASE_DIR = Path(r"C:\BoersenDashboard")
 TEMPLATE_FILE = BASE_DIR / "template.html"
