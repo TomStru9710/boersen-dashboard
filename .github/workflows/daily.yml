@@ -1,0 +1,35 @@
+name: Daily Briefing Update
+
+on:
+  schedule:
+    # 07:00 UTC = 08:00 CET (Winterzeit Wien)
+    - cron: '0 7 * * *'
+  workflow_dispatch: # Ermöglicht manuelles Starten per Knopfdruck
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Pakete installieren
+        run: pip install yfinance requests
+
+      - name: Dashboard aktualisieren
+        run: python update_briefing.py
+
+      - name: Aktualisierte index.html speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@://github.com"
+          git add index.html
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-Update 08:00 CET" && git push)
