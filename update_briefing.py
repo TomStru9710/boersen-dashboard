@@ -134,7 +134,7 @@ def main():
     now_dt = datetime.now(ZoneInfo("Europe/Vienna"))
     now_cet = now_dt.strftime("%d.%m.%Y %H:%M CET")
 
-    # 1. Alle 3 Indizes inkl. S&P 500 (&amp;)
+    # 1. Alle 3 US-Indizes inkl. S&P 500 (&amp;)
     for label_regex, sym in [
         (r"S&amp;P 500[^<]*", "^GSPC"),
         (r"Nasdaq Composite[^<]*", "^IXIC"),
@@ -206,7 +206,7 @@ def main():
             etf_pattern = rf'(isin:\s*"{isin}".*?price:\s*")[^"]+(".*?chg:\s*")[^"]+(".*?up:\s*)(?:true|false)(.*?series:\s*)\{{.*?\}}\s*\}}'
             html = re.sub(etf_pattern, rf'\g<1>{price_fmt}\g<2>{chg_fmt}\g<3>{up_js}\g<4>{series_json}}}', html, count=1, flags=re.S)
 
-    # 7. Krypto-Fallbacks mit frischen CoinGecko-Kursen überschreiben
+    # 7. Frische CoinGecko-Kurse eintragen
     cryptos = fetch_cryptos()
     if cryptos:
         c_js = ",\n".join(
