@@ -181,3 +181,74 @@ def main():
             v2 = fmt.format(arr[-3]) if len(arr) >= 3 else "—"
             rows_trend.append(f"<tr><td><strong>{name}</strong></td><td><strong>{v0}</strong></td><td>{v1}</td><td>{v2}</td><td>{trend_badge(arr, u)}</td></tr>")
     if rows_trend:
+        trend_sec = f'<section class="card"><h2>Vortags-Vergleich &amp; 7-Tage-Trendfolge <span class="tag">Verlauf (Heute vs. Gestern)</span></h2><div class="table-wrap"><table><thead><tr><th>Indikator / Index</th><th>Aktuell</th><th>Gestern</th><th>Vorgestern</th><th>Veränderung &amp; 7-Tage-Trend</th></tr></thead><tbody>{"".join(rows_trend)}</tbody></table></div></section>'
+        html = html.replace('<h2>Strategic Action &amp; Correlation Matrix', f'{trend_sec}\n  <h2>Strategic Action &amp; Correlation Matrix', 1)
+
+    # News & Prof. Hens dynamisch
+    news_html = fetch_news()
+    if news_html:
+        html = re.sub(r'(<h2>Executive Market News Summary.*?</h2>\s*)(?:<div class="news-item">.*?</div>\s*)+', rf"\g<1>{news_html}", html, count=1, flags=re.S)
+    html = re.sub(r'(<h2>Behavioral Finance Impuls.*?</h2>\s*)(?:<div class="news-item">.*?</div>\s*)+', rf"\g<1>{build_hens_box(sfg)}", html, count=1, flags=re.S)
+
+    # Top 8 Gainers & Losers
+    try:
+        df = yf.download(list(WATCH_STOCKS.keys()), period="5d", group_by="ticker", progress=False, threads=True, timeout=10)
+        res = []
+        for sym, name in WATCH_STOCKS.items():
+            c = df[sym]["Close"].dropna()
+            if len(c) >= 2:
+                last, prev = float(c.iloc[-1]), float(c.iloc[-2])
+                res.append((sym, name, last, ((last - prev) / prev) * 100))
+        res.sort(key=lambda x: x, reverse=True)
+        if len(res) >= 8:
+            g_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill up">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(res[:8]))
+            l_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill down">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(reversed(res[-8:])))
+            html = re.sub(r'(<h2>Top 8 Gainers.*?<tbody>).*?(</tbody>)', rf"\g<1>{g_rows}\g<2>", html, count=1, flags=re.S)
+            html = re.sub(r'(<h2>Top 8 Losers.*?<tbody>).*?(</tbody>)', rf"\g<1>{l_rows}\g<2>", html, count=1, flags=re.S)
+    except Exception:
+        pass
+
+    # Kalender & ETFs & Kryptos
+    for idx, tag in enumerate(("tag1", "tag2", "tag3")):
+        lbl = (now + timedelta(days=idx)).strftime("%a, %d. %b")
+        html = re.sub(rf'data-day="{tag}">[^<]+<', f'data-day="{tag}">Tag {idx+1}: {lbl}<', html)
+
+    for isin, ticker in KNOWN_EUR_TICKERS.items():
+        c = [round(x, 2) for x in get_hist(ticker, "1y")]
+        if len(c) >= 2:
+            last, prev = c[-1], c[-2]
+            pct = ((last - prev) / prev) * 100
+            series = {"1M": c[-22:], "6M": c[-126::5], "1Y": c[::10]}
+            html = re.sub(rf'(isin:\s*"{isin}".*?price:\s*")[^"]+(".*?chg:\s*")[^"]+(".*?up:\s*)(?:true|false)(.*?series:\s*)\{{.*?\}}\s*\}}', rf'\g<1>€{last:,.2f}\g<2>{pct:+.2f}%\g<3>{"true" if pct >= 0 else "false"}\g<4>{json.dumps(series)}}}', html, count=1, flags=re.S)
+
+    try:
+        ids = ",".join(c for c in CRYPTOS_META)
+        r = requests.get(f"https://coingecko.com{ids}&vs_currencies=usd&include_24hr_change=true", timeout=6)
+        data = r.json() if r.ok else {}
+        c_js = []
+        for cid, sym, name, role in CRYPTOS_META:
+            d = data.get(cid, {})
+            if "usd" in d:
+                p = float(d["usd"])
+                p_str = f"${p:,.4f}" if p < 1 else f"${p:,.2f}"
+                chg = float(d.get("usd_24h_change", 0.0))
+                c_js.append(f'  {{id:"{cid}",sym:"{sym}",name:"{name}",fallback:"{p_str}",chgFallback:"{chg:+.2f}%",role:"{role}"}}')
+        if c_js:
+            html = re.sub(r"const CRYPTOS\s*=\s*\[.*?\];", "const CRYPTOS = [\n" + ",\n".join(c_js) + "\n];", html, count=1, flags=re.S)
+    except Exception:
+        pass
+
+    # Historie sichern
+    hist_log = json.loads(HISTORY_FILE.read_text(encoding="utf-8")) if HISTORY_FILE.exists() else {}
+    hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1]}
+    HISTORY_FILE.write_text(json.dumps(hist_log, indent=2), encoding="utf-8")
+
+    html = re.sub(r'<div class="badge">Letztes Update:.*?</div>', f'<div class="badge">Daten-Stand: <strong>{stamp}</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>', html, count=1, flags=re.S)
+    html = re.sub(r'(Stand Ende Nov 2026|Aktualisiert: [^<]+)', f"Aktualisiert: {stamp}", html)
+    OUTPUT_FILE.write_text(html, encoding="utf-8")
+    print(f"[{stamp}] Update erfolgreich.")
+
+
+if __name__ == "__main__":
+    main()
+
