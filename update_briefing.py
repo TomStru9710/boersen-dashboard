@@ -179,11 +179,11 @@ def main():
     except Exception:
         pass
 
-     html = re.sub(
+    html = re.sub(
         r'<div class="badge">Letztes Update:.*?</div>',
         f'<div class="badge">Daten-Stand: <strong>{stamp}</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>',
         html, count=1, flags=re.S
-    )
+     )
     OUTPUT_FILE.write_text(html, encoding="utf-8")
     print(f"[{stamp}] Update abgeschlossen.")
 
