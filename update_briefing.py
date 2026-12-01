@@ -10,10 +10,6 @@ BASE_DIR = Path(__file__).resolve().parent
 TEMPLATE_FILE = BASE_DIR / "template.html"
 OUTPUT_FILE = BASE_DIR / "index.html"
 
-BASE_DIR = Path(r"C:\BoersenDashboard")
-TEMPLATE_FILE = BASE_DIR / "template.html"
-OUTPUT_FILE = BASE_DIR / "daily_briefing-v15-light.html"
-
 # Xetra-/Europa-Ticker für deine 10 UCITS-ETFs
 ETF_TICKERS = {
     "IE00B3YLTY66": "SPYI.DE",
