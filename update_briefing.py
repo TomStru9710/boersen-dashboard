@@ -333,19 +333,8 @@ window.addEventListener('DOMContentLoaded', function() {{
 </script>
 
 tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
-    html = html.replace(
-        "</body>",
-        f"""<script>
-document.querySelectorAll('div').forEach(el => {{
-  if (el.textContent.includes('TRUFLATION') && el.textContent.includes('5.0%') && el.children.length >= 3 && !el.dataset.done) {{
-    el.dataset.done = '1';
-    const ticks = Array.from(el.querySelectorAll('div')).find(d => d.textContent.includes('5.0%') && d.children.length >= 2);
-    if (ticks) ticks.insertAdjacentHTML('afterend', {json.dumps(tru_line)});
-  }}
-}});
-</script></body>""",
-        1
-    )
+    js_patch = "<script>document.querySelectorAll('div').forEach(el => { if (el.textContent.toUpperCase().includes('TRUFLATION') && el.textContent.includes('5.0%') && el.children.length >= 3 && !el.dataset.done) { el.dataset.done = '1'; const t = Array.from(el.querySelectorAll('div')).find(d => d.textContent.includes('5.0%') && d.children.length >= 2); if (t) t.insertAdjacentHTML('afterend', " + json.dumps(tru_line) + "); } });</script></body>"
+    html = html.replace("</body>", js_patch, 1)
     
 </body>"""
     html = html.replace("</body>", patch_js, 1)
