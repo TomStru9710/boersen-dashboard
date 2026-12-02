@@ -160,12 +160,11 @@ def baro_trend_line(vals, is_float=False, unit=" Pkt"):
     return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {int(diff):+d}{unit} vs. Gestern ({int(v1)}) • 7T: {t7}</div>'
 
 def update_baro_cards(html, specs):
-    cards = re.findall(r'<div class="card baro-card">.*?<div class="baro-foot">.*?</div>\s*</div>', html, flags=re.S)
+    parts = html.split('<div class="card baro-card">')
     for idx, spec in enumerate(specs):
-        if idx >= len(cards):
+        if idx + 1 >= len(parts):
             break
-        c = cards.__getitem__(idx)
-        orig = c
+        c = parts[idx + 1]
         if spec.get("score") is not None:
             c = re.sub(r'(<div class="baro-score">)[^<]+(</div>)', rf'\g<1>{spec["score"]}\g<2>', c, count=1)
         if spec.get("label") is not None:
@@ -176,9 +175,8 @@ def update_baro_cards(html, specs):
             c = re.sub(r'(style="left:)[\d.]+(%)', rf'\g<1>{spec["left"]}\g<2>', c, count=1)
         if spec.get("trend"):
             c = re.sub(r'(<div class="scale-ticks">.*?</div>\s*</div>)', rf'\g<1>{spec["trend"]}', c, count=1, flags=re.S)
-        html = html.replace(orig, c, 1)
-    return html
-
+        parts[idx + 1] = c
+    return '<div class="card baro-card">'.join(parts)
 
 def main():
     html = TEMPLATE_FILE.read_text(encoding="utf-8")
@@ -261,7 +259,7 @@ def main():
     else:
         active_idx = 1
 
-    html = html.replace('class="zone-box active-zone"', 'class="zone-box"')
+    html = html.replace('class="zone-box active-zone"', 'class="zone-box"').replace('>Aktive Zone</span>', '>Fear (&lt; 35)</span>')
     parts = html.split('<div class="zone-box">')
     if len(parts) >= 4:
         tp = re.sub(r'<span class="zone-pill ([^"]+)">[^<]+</span>', r'<span class="zone-pill \1">Aktive Zone</span>', parts[active_idx + 1], count=1)
