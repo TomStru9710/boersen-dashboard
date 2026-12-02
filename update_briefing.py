@@ -341,11 +341,12 @@ window.addEventListener('DOMContentLoaded', function() {{
 
     # 1. Truflation-Trendtext garantiert direkt unter den Truflation-Skalenwerten (5.0%) einfügen
     tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
-    html = html.replace(
-        "Echtzeit-Inflationsdruck gedämpft;",
-        f"{tru_line}Echtzeit-Inflationsdruck gedämpft;",
-        1
+    html = re.sub(
+        r'(1\.88%</div>.*?<div class="scale-ticks">.*?</div>\s*</div>)',
+        rf'\g<1>{tru_line}',
+        html, count=1, flags=re.S
     )
+    
     # 2. Überflüssigen "Jetzt aktualisieren"-Button oben rechts entfernen
     html = re.sub(r'<button[^>]*onclick="refreshAll\(\)"[^>]*>.*?</button>', '', html, count=1, flags=re.S)
     
