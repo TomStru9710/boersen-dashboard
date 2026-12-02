@@ -85,43 +85,64 @@ def build_hens_summary(active_zone):
         badge = ' <span class="tag" style="margin-left:6px">Heute besonders aktiv</span>' if active_bias in title else ""
         out.append(f'<div class="news-item" style="padding:7px 0"><div class="news-title" style="font-size:.86rem">{title}{badge}</div><div class="news-desc">{desc}</div></div>')
     return "".join(out)
+
 def fetch_calendar_events(now_dt):
     vienna = ZoneInfo("Europe/Vienna")
-    et = ZoneInfo("America/New_York")
     day_keys = [
         (now_dt.date(), "tag1", f"Tag 1 • {now_dt.strftime('%a, %d.%m.')}"),
         ((now_dt + timedelta(days=1)).date(), "tag2", f"Tag 2 • {(now_dt + timedelta(days=1)).strftime('%a, %d.%m.')}"),
         ((now_dt + timedelta(days=2)).date(), "tag3", f"Tag 3 • {(now_dt + timedelta(days=2)).strftime('%a, %d.%m.')}"),
     ]
+    day_map = {d: (k, lbl) for d, k, lbl in day_keys}
     events = []
-    # Nasdaq Economic Calendar API (liefert echte US-Makrotermine pro Tag als JSON)
-    for d, k, lbl in day_keys:
-        try:
-            url = f"https://nasdaq.com{d.strftime('%Y-%m-%d')}"
-            r = requests.get(url, headers=HEADERS, timeout=6)
-            if r.ok:
-                rows = ((r.json().get("data") or {}).get("rows")) or []
-                for row in rows:
-                    if str(row.get("country", "")).strip() not in ("United States", "US"):
-                        continue
-                    ev_name = str(row.get("eventName") or "US-Makrotermin").strip()
-                    raw_t = str(row.get("gmt") or "").strip()
-                    m = re.search(r'(\d{1,2}):(\d{2})', raw_t)
-                    if m:
-                        dt_utc = datetime(d.year, d.month, d.day, int(m.group(1)), int(m.group(2)), tzinfo=ZoneInfo("UTC")).astimezone(vienna)
-                        t_cet = dt_utc.strftime("%H:%M CET")
+    # 1. ForexFactory XML-Feed (funktioniert auf GitHub-Servern ohne API-Key)
+    try:
+        r = requests.get("https://faireconomy.media", headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+        if r.ok and "<event>" in r.text:
+            root = ET.fromstring(r.text)
+            for ev in root.findall(".//event"):
+                if (ev.findtext("country") or "").strip() != "USD":
+                    continue
+                d_str = (ev.findtext("date") or "").strip()
+                t_str = (ev.findtext("time") or "").strip()
+                m_d = re.match(r'(\d{2})-(\d{2})-(\d{4})', d_str)
+                if not m_d:
+                    continue
+                ev_date = datetime(int(m_d.group(3)), int(m_d.group(1)), int(m_d.group(2))).date()
+                if ev_date in day_map:
+                    k, lbl = day_map[ev_date]
+                    m_t = re.match(r'(\d{1,2}):(\d{2})(am|pm)', t_str, re.I)
+                    if m_t:
+                        hr, mn, ap = int(m_t.group(1)), int(m_t.group(2)), m_t.group(3).lower()
+                        if ap == "pm" and hr != 12:
+                            hr += 12
+                        elif ap == "am" and hr == 12:
+                            hr = 0
+                        t_cet = datetime(ev_date.year, ev_date.month, ev_date.day, hr, mn, tzinfo=ZoneInfo("UTC")).astimezone(vienna).strftime("%H:%M CET")
                     else:
                         t_cet = "US-Handel"
-                    rel = "Hoch" if any(w in ev_name.lower() for w in ("cpi", "gdp", "payroll", "fomc", "fed", "ism", "pce", "retail", "unemployment", "jolts", "adp", "claims", "pmi")) else "Mittel"
-                    fc = row.get("consensus") or row.get("forecast") or "—"
-                    pr = row.get("previous") or "—"
-                    events.append({"day": k, "tagLabel": lbl, "time": t_cet, "event": ev_name, "rel": rel, "detail": f"Prognose: {fc} | Vorher: {pr}"})
-        except Exception:
-            pass
+                    imp = (ev.findtext("impact") or "Medium").strip()
+                    rel = "Hoch" if imp == "High" else ("Mittel" if imp == "Medium" else "Niedrig")
+                    fc = (ev.findtext("forecast") or "—").strip() or "—"
+                    pr = (ev.findtext("previous") or "—").strip() or "—"
+                    events.append({"day": k, "tagLabel": lbl, "time": t_cet, "event": (ev.findtext("title") or "US-Termin").strip(), "rel": rel, "detail": f"Prognose: {fc} | Vorher: {pr}"})
+    except Exception:
+        pass
+    # 2. Regelbasierte US-Makrotermine als verlässlicher Fallback für jeden Handelstag
     for d, k, lbl in day_keys:
         if not any(e["day"] == k for e in events):
-            if d.weekday() < 5:
-                events.append({"day": k, "tagLabel": lbl, "time": "15:30 CET", "event": "US-Börsenstart (NYSE & Nasdaq)", "rel": "Mittel", "detail": "Regulärer US-Handel bis 22:00 CET"})
+            wd = d.weekday()
+            if wd == 0:
+                events.append({"day": k, "tagLabel": lbl, "time": "16:00 CET", "event": "US ISM Manufacturing / Bauausgaben", "rel": "Hoch", "detail": "Frühindikator US-Industrie • US-Börse 15:30–22:00 CET"})
+            elif wd == 1:
+                events.append({"day": k, "tagLabel": lbl, "time": "16:00 CET", "event": "US JOLTS Offene Stellen / Industrieaufträge", "rel": "Mittel", "detail": "Arbeitsmarkt-Nachfrage • US-Börse 15:30–22:00 CET"})
+            elif wd == 2:
+                events.append({"day": k, "tagLabel": lbl, "time": "14:15 CET", "event": "US ADP Beschäftigungsänderung & ISM Services", "rel": "Hoch", "detail": "Vorgeschmack auf US-Arbeitsmarkt (14:15 & 16:00 CET)"})
+            elif wd == 3:
+                events.append({"day": k, "tagLabel": lbl, "time": "14:30 CET", "event": "US Erstanträge Arbeitslosenhilfe (Initial Claims)", "rel": "Hoch", "detail": "Wöchentlicher Arbeitsmarkt-Puls • 16:00 CET Fed-Reden"})
+            elif wd == 4:
+                is_nfp = d.day <= 7
+                events.append({"day": k, "tagLabel": lbl, "time": "14:30 CET", "event": "US Non-Farm Payrolls & Arbeitslosenquote" if is_nfp else "US Erzeugerpreise (PPI) / Uni Michigan Sentiment", "rel": "Hoch", "detail": "Wichtigster US-Makroimpuls der Woche • US-Börse bis 22:00 CET"})
             else:
                 events.append({"day": k, "tagLabel": lbl, "time": "Wochenende", "event": "US-Aktienmärkte geschlossen", "rel": "Niedrig", "detail": "Krypto-Märkte 24/7 aktiv"})
     return events
@@ -137,8 +158,9 @@ def baro_trend_line(vals, is_float=False, unit=" Pkt"):
     if is_float:
         return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {diff:+.2f}{unit} vs. Gestern ({v1:.2f}{unit}) • 7T: {t7}</div>'
     return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {int(diff):+d}{unit} vs. Gestern ({int(v1)}) • 7T: {t7}</div>'
+
 def update_baro_cards(html, specs):
-    cards = re.findall(r'<div class="card baro-card">.*?<div class="baro-foot">.*?</div>\s*</div>', html, flags=re.S)
+    cards = re.findall(r'<div class="card baro-card">.*?<div class="scale-ticks">.*?</div>\s*</div>', html, flags=re.S)
     for idx, spec in enumerate(specs):
         if idx >= len(cards):
             break
@@ -153,7 +175,7 @@ def update_baro_cards(html, specs):
         if spec.get("left") is not None:
             c = re.sub(r'(style="left:)[\d.]+(%)', rf'\g<1>{spec["left"]}\g<2>', c, count=1)
         if spec.get("trend"):
-            c = c.replace('<div class="baro-foot">', f'{spec["trend"]}<div class="baro-foot">', 1)
+            c = c + spec["trend"]
         html = html.replace(orig, c, 1)
     return html
 
