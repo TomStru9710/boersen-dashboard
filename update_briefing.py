@@ -339,6 +339,16 @@ window.addEventListener('DOMContentLoaded', function() {{
     hist_log["_last_crypto_time"] = crypto_stamp
     HISTORY_FILE.write_text(json.dumps(hist_log, indent=2), encoding="utf-8")
 
+    # 1. Truflation-Trendtext garantiert direkt unter den Truflation-Skalenwerten (5.0%) einfügen
+    tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
+    html = re.sub(
+        r'(Truflation US CPI \(0\.0%–5\.0%\).*?<span>5\.0%</span>\s*</div>\s*</div>)',
+        rf'\g<1>{tru_line}',
+        html, count=1, flags=re.S
+    )
+    # 2. Überflüssigen "Jetzt aktualisieren"-Button oben rechts entfernen
+    html = re.sub(r'<button[^>]*onclick="refreshAll\(\)"[^>]*>.*?</button>', '', html, count=1, flags=re.S)
+    
     html = re.sub(r'<div class="badge">Letztes Update:.*?</div>', f'<div class="badge">Daten-Stand: <strong>{stamp}</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>', html, count=1, flags=re.S)
     html = re.sub(r'(Stand Ende Nov 2026|Aktualisiert: [^<]+)', f"Aktualisiert: {stamp}", html)
     OUTPUT_FILE.write_text(html, encoding="utf-8")
