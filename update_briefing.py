@@ -215,7 +215,7 @@ def main():
     sfg_lbl = "Extreme Fear" if sfg < 25 else ("Fear" if sfg < 45 else ("Neutral" if sfg <= 55 else ("Greed" if sfg <= 75 else "Extreme Greed")))
     pin_sfg = f'<div title="Gestern: {sfg_prev}" style="position:absolute;top:-2px;left:{sfg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
 
-   tru_val = 1.88
+    tru_val = 1.88
     tru_hist = [float(v["tru"]) for k, v in sorted(hist_log.items()) if isinstance(v, dict) and v.get("tru") is not None]
     if tru_hist and tru_hist[-1] != tru_val:
         tru_hist.append(tru_val)
