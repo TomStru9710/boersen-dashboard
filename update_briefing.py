@@ -335,10 +335,6 @@ window.addEventListener('DOMContentLoaded', function() {{
 </body>"""
     html = html.replace("</body>", patch_js, 1)
 
-    tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
-    js_patch = "<script>window.addEventListener('DOMContentLoaded', () => { const sp = Array.from(document.querySelectorAll('span')).find(s => s.textContent.trim().startsWith('5.0%')); if (sp && sp.parentElement && !sp.parentElement.dataset.done) { sp.parentElement.dataset.done = '1'; sp.parentElement.insertAdjacentHTML('afterend', " + json.dumps(tru_line) + "); } });</script></body>"
-    html = html.replace("</body>", js_patch, 1)
-
     hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1], "tru": tru_val}
     hist_log["_last_crypto"] = saved_crypto
     hist_log["_last_crypto_time"] = crypto_stamp
