@@ -43,33 +43,30 @@ def get_hist(sym, period="14d"):
 
 def fetch_news_html():
     items = []
-    # 1. Google News RSS (US Stock Market & Fed) - sehr zuverlässig auf GitHub
-    try:
-        r = requests.get("https://google.com", headers=HEADERS, timeout=6)
-        if r.ok:
-            for it in ET.fromstring(r.text).findall(".//item")[:4]:
-                raw_t = (it.findtext("title") or "").strip()
-                parts = raw_t.rsplit(" - ", 1)
-                title = html_lib.escape(parts.__getitem__(0))
-                src = html_lib.escape(parts.__getitem__(1)) if len(parts) > 1 else "US Market News"
-                pub = (it.findtext("pubDate") or "Aktuell")[:22]
-                if title:
-                    items.append(f'<div class="news-item"><div class="news-meta">{src} • {pub}</div><div class="news-title">{title}</div><div class="news-desc">Aktuelle US-Marktentwicklung &amp; Makro-Einordnung.</div></div>')
-    except Exception:
-        pass
-    # 2. Fallback: yfinance Ticker News (SPY / QQQ)
-    if len(items) < 2:
-        for sym in ("SPY", "QQQ"):
-            try:
-                for n in (yf.Ticker(sym).news or [])[:3]:
-                    c = n.get("content") or n
-                    t = html_lib.escape(str(c.get("title", "")).strip())
-                    s = html_lib.escape(str((c.get("provider") or {}).get("displayName", "Yahoo Finance")))
-                    if t and not any(t in x for x in items):
-                        items.append(f'<div class="news-item"><div class="news-meta">{s} • Aktuell</div><div class="news-title">{t}</div><div class="news-desc">Aktueller Impuls aus dem US-Handel.</div></div>')
-            except Exception:
-                continue
+    for sym in ("^GSPC", "SPY", "QQQ"):
+        try:
+            for n in (yf.Ticker(sym).news or [])[:5]:
+                c = n.get("content") or n
+                t = html_lib.escape(str(c.get("title", "")).strip())
+                summary = html_lib.escape(re.sub(r"<[^>]+>", "", str(c.get("summary") or c.get("description") or "")).strip())[:210]
+                src = html_lib.escape(str((c.get("provider") or {}).get("displayName", "Yahoo Finance")))
+                link_obj = c.get("canonicalUrl") or c.get("clickThroughUrl") or {}
+                url = link_obj.get("url") if isinstance(link_obj, dict) else (c.get("link") or f"https://yahoo.com{sym}/news")
+                if t and not any(t in x for x in items):
+                    desc_txt = summary + ("…" if len(summary) >= 205 else "") if summary else "Aktuelle Analyse und Hintergrundbericht zum US-Marktgeschehen."
+                    items.append(
+                        f'<div class="news-item">'
+                        f'<div class="news-meta">{src} • US-Markt</div>'
+                        f'<div class="news-title"><a href="{html_lib.escape(str(url))}" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none;border-bottom:1px dashed var(--accent)">{t} ↗</a></div>'
+                        f'<div class="news-desc">{desc_txt}</div>'
+                        f'</div>'
+                    )
+                if len(items) >= 3:
+                    return "".join(items)
+        except Exception:
+            continue
     return "".join(items[:3]) if items else None
+    
 def build_hens_summary(sfg):
     # Kompakte Gesamt-Summary aller 5 relevanten Verhaltensanker von Prof. Dr. Thorsten Hens
     active_bias = "Loss Aversion" if sfg < 35 else ("Disposition Effect" if sfg <= 65 else "Overconfidence")
@@ -176,20 +173,20 @@ def main():
         html, count=1, flags=re.S
     )
 
-    # 2. Truflation US CPI + Trend unter Skala
+  # 2. Truflation US CPI + Trend unter Skala
     tru_val = 1.88
     tru_hist = [float(v["tru"]) for k, v in sorted(hist_log.items()) if isinstance(v, dict) and v.get("tru") is not None]
     if not tru_hist:
         tru_hist = [1.92, 1.90, 1.88]
     elif tru_hist[-1] != tru_val:
         tru_hist.append(tru_val)
-    tru_prev = tru_hist[-2] if len(tru_hist) >= 2 else tru_val
-    pin_tru = f'<div title="Gestern: {tru_prev:.2f}%" style="position:absolute;top:-2px;left:{min(100.0, (tru_prev/5.0)*100):.1f}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
+    tru_trend = baro_trend_line(tru_hist, is_float=True, unit="%")
     html = re.sub(
-        r'(Truflation US CPI \(0\.0%–5\.0%\)</div>.*?<div class="scale-track infl-track">)(<div class="scale-needle" style="left:)[\d.]+(%"></div></div>\s*<div class="scale-ticks">.*?</div>\s*</div>)',
-        rf'\g<1>{pin_tru}\g<2>{min(100.0, (tru_val/5.0)*100):.1f}\g<3>{baro_trend_line(tru_hist, is_float=True, unit="%")}',
+        r'(Truflation US CPI \(0\.0%–5\.0%\)</div>.*?<div class="scale-ticks">.*?</div>\s*</div>)',
+        rf'\g<1>{tru_trend}',
         html, count=1, flags=re.S
     )
+    
     # 3. Behavioral Bias Prof. Hens + Trend unter Skala
     hens_h = [max(10, min(95, 100 - x)) for x in sfg_h]
     hens, hens_prev = hens_h[-1], (hens_h[-2] if len(hens_h) >= 2 else hens_h[-1])
@@ -201,7 +198,7 @@ def main():
         html, count=1, flags=re.S
     )
 
-    # 4. Crypto Fear & Greed + Trend unter Skala
+   # 4. Crypto Fear & Greed + Trend unter Skala
     cfg_h = list((11, 11))
     try:
         r = requests.get("https://alternative.me", timeout=6)
@@ -262,11 +259,16 @@ def main():
 
     saved_crypto = hist_log.get("_last_crypto", {})
     crypto_stamp = hist_log.get("_last_crypto_time", stamp)
-    try:
-        r = requests.get(f"https://coingecko.com{CRYPTO_IDS}&vs_currencies=usd&include_24hr_change=true", timeout=6)
-        if r.ok and r.json():
-            saved_crypto = r.json()
-            crypto_stamp = stamp
+    crypto_pairs = [("bitcoin", "BTC-USD"), ("ethereum", "ETH-USD"), ("ripple", "XRP-USD"), ("solana", "SOL-USD"), ("aave", "AAVE-USD"), ("cardano", "ADA-USD"), ("dogecoin", "DOGE-USD")]
+    fetched_c = {}
+    for cid, ysym in crypto_pairs:
+        ch = get_hist(ysym, "5d")
+        if len(ch) >= 2:
+            last_c, prev_c = ch[-1], ch[-2]
+            fetched_c[cid] = {"usd": last_c, "usd_24h_change": ((last_c - prev_c) / prev_c) * 100}
+    if fetched_c:
+        saved_crypto = fetched_c
+        crypto_stamp = stamp
     except Exception:
         pass
 
