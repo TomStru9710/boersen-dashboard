@@ -341,10 +341,10 @@ window.addEventListener('DOMContentLoaded', function() {{
 
     # 1. Truflation-Trendtext garantiert direkt unter den Truflation-Skalenwerten (5.0%) einfügen
     tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
-    html = re.sub(
-        r'(1\.88%</div>.*?<div class="scale-ticks">.*?</div>\s*</div>)',
-        rf'\g<1>{tru_line}',
-        html, count=1, flags=re.S
+    html = html.replace(
+        "window.addEventListener('DOMContentLoaded', function() {",
+        f"window.addEventListener('DOMContentLoaded', function() {{ try {{ const b = document.querySelectorAll('.baro-card')[1]; if (b && !b.dataset.tr) {{ b.dataset.tr = '1'; b.querySelector('.scale-ticks').insertAdjacentHTML('afterend', {json.dumps(tru_line)}); }} }} catch(e) {{}}",
+        1
     )
     
     # 2. Überflüssigen "Jetzt aktualisieren"-Button oben rechts entfernen
