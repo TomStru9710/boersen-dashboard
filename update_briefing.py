@@ -332,29 +332,17 @@ window.addEventListener('DOMContentLoaded', function() {{
 }});
 </script>
 
-tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
+ tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
     js_patch = "<script>document.querySelectorAll('div').forEach(el => { if (el.textContent.toUpperCase().includes('TRUFLATION') && el.textContent.includes('5.0%') && el.children.length >= 3 && !el.dataset.done) { el.dataset.done = '1'; const t = Array.from(el.querySelectorAll('div')).find(d => d.textContent.includes('5.0%') && d.children.length >= 2); if (t) t.insertAdjacentHTML('afterend', " + json.dumps(tru_line) + "); } });</script></body>"
-    html = html.replace("</body>", js_patch, 1)
-    
-</body>"""
     html = html.replace("</body>", patch_js, 1)
+    html = html.replace("</body>", js_patch, 1)
 
     hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1], "tru": tru_val}
     hist_log["_last_crypto"] = saved_crypto
     hist_log["_last_crypto_time"] = crypto_stamp
     HISTORY_FILE.write_text(json.dumps(hist_log, indent=2), encoding="utf-8")
 
-    # 1. Truflation-Trendtext garantiert direkt unter den Truflation-Skalenwerten (5.0%) einfügen
-    tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
-    html = html.replace(
-        "window.addEventListener('DOMContentLoaded', function() {",
-        f"window.addEventListener('DOMContentLoaded', function() {{ try {{ const b = document.querySelectorAll('.baro-card')[1]; if (b && !b.dataset.tr) {{ b.dataset.tr = '1'; b.querySelector('.scale-ticks').insertAdjacentHTML('afterend', {json.dumps(tru_line)}); }} }} catch(e) {{}}",
-        1
-    )
-    
-    # 2. Überflüssigen "Jetzt aktualisieren"-Button oben rechts entfernen
     html = re.sub(r'<button[^>]*onclick="refreshAll\(\)"[^>]*>.*?</button>', '', html, count=1, flags=re.S)
-    
     html = re.sub(r'<div class="badge">Letztes Update:.*?</div>', f'<div class="badge">Daten-Stand: <strong>{stamp}</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>', html, count=1, flags=re.S)
     html = re.sub(r'(Stand Ende Nov 2026|Aktualisiert: [^<]+)', f"Aktualisiert: {stamp}", html)
     OUTPUT_FILE.write_text(html, encoding="utf-8")
