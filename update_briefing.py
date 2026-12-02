@@ -342,7 +342,7 @@ window.addEventListener('DOMContentLoaded', function() {{
     # 1. Truflation-Trendtext garantiert direkt unter den Truflation-Skalenwerten (5.0%) einfügen
     tru_line = baro_trend_line(tru_hist, is_float=True, unit="%")
     html = re.sub(
-        r'(Truflation US CPI \(0\.0%–5\.0%\).*?<span>5\.0%</span>\s*</div>\s*</div>)',
+        r'(Truflation US CPI.*?<span>5\.0%\+?</span>\s*</div>\s*</div>)',
         rf'\g<1>{tru_line}',
         html, count=1, flags=re.S
     )
