@@ -160,7 +160,7 @@ def baro_trend_line(vals, is_float=False, unit=" Pkt"):
     return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {int(diff):+d}{unit} vs. Gestern ({int(v1)}) • 7T: {t7}</div>'
 
 def update_baro_cards(html, specs):
-    cards = re.findall(r'<div class="card baro-card">.*?<div class="scale-ticks">.*?</div>\s*</div>', html, flags=re.S)
+    cards = re.findall(r'<div class="[^"]*baro-card[^"]*">.*?<div class="baro-foot">.*?</div>\s*</div>', html, flags=re.S)
     for idx, spec in enumerate(specs):
         if idx >= len(cards):
             break
@@ -175,7 +175,7 @@ def update_baro_cards(html, specs):
         if spec.get("left") is not None:
             c = re.sub(r'(style="left:)[\d.]+(%)', rf'\g<1>{spec["left"]}\g<2>', c, count=1)
         if spec.get("trend"):
-            c = c + spec["trend"]
+            c = c.replace('<div class="baro-foot">', f'{spec["trend"]}<div class="baro-foot">', 1)
         html = html.replace(orig, c, 1)
     return html
 
