@@ -269,8 +269,6 @@ def main():
     if fetched_c:
         saved_crypto = fetched_c
         crypto_stamp = stamp
-    except Exception:
-        pass
 
     patch_js = f"""<script>
 window.addEventListener('DOMContentLoaded', function() {{
