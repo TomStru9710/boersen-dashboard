@@ -31,8 +31,10 @@ WATCH_STOCKS = {
 }
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0",
-    "Accept-Language": "en-US,en;q=0.9",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Origin": "https://nasdaq.com",
+    "Referer": "https://nasdaq.com/",
 }
 
 
@@ -44,7 +46,6 @@ def get_hist(sym, period="14d"):
         return []
 def fetch_news_html():
     items = []
-    # 1. Yahoo Finance Ticker-News (liefert bis zu 5 Top-News mit Summary & Direktlink)
     for sym in ("^GSPC", "SPY", "QQQ", "^DJI"):
         try:
             for n in (yf.Ticker(sym).news or [])[:6]:
@@ -67,29 +68,16 @@ def fetch_news_html():
                     return "".join(items)
         except Exception:
             continue
-    # 2. Ergänzung über CNBC Markets RSS, falls weniger als 5 Treffer
-    if len(items) < 5:
-        try:
-            r = requests.get("https://cnbc.com", headers=HEADERS, timeout=5)
-            if r.ok:
-                for it in ET.fromstring(r.text).findall(".//item"):
-                    t = html_lib.escape((it.findtext("title") or "").strip())
-                    d = html_lib.escape(re.sub(r"<[^>]+>", "", it.findtext("description") or "").strip())[:200]
-                    u = html_lib.escape((it.findtext("link") or "").strip())
-                    if t and not any(t in x for x in items):
-                        items.append(f'<div class="news-item"><div class="news-meta">CNBC Markets • US-Markt</div><div class="news-title"><a href="{u}" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none;border-bottom:1px dashed var(--accent)">{t} ↗</a></div><div class="news-desc">{d or "Aktuelle Marktmeldung."}</div></div>')
-                    if len(items) >= 5:
-                        break
-        except Exception:
-            pass
     return "".join(items[:5]) if items else None
-def build_hens_summary(sfg):
-    active_bias = "Loss Aversion" if sfg < 35 else ("Disposition Effect" if sfg <= 65 else "Overconfidence")
+
+
+def build_hens_summary(active_zone):
+    active_bias = "Loss Aversion" if active_zone == 0 else ("Disposition Effect" if active_zone == 1 else "Overconfidence")
     pillars = [
-        ("Loss Aversion (Verlustaversion)", "Verluste schmerzen psychologisch rund doppelt so stark wie Gewinne — besonders kritisch in Angstphasen (Fear < 35): Kein panisches Verkaufen am Tiefpunkt."),
+        ("Loss Aversion (Verlustaversion)", "Verluste schmerzen psychologisch rund doppelt so stark wie Gewinne — besonders kritisch in Angstphasen: Kein panisches Verkaufen am Tiefpunkt."),
         ("Disposition Effect (Dispositions-Effekt)", "Gewinner werden aus Angst vor Rücksetzern zu früh verkauft, Verlierer aus Hoffnung zu lange gehalten — Disziplin durch festes Rebalancing."),
         ("Herding & Recency Bias (Herdenverhalten)", "Aktuelle Schlagzeilen und jüngste Trends werden linear fortgeschrieben — antizyklisch denken und Sparpläne stur durchziehen."),
-        ("Overconfidence & Illusion of Control", "In Gier-Phasen (Greed > 65) wird eigenes Timing-Können überschätzt — Positionslimits und Gewinnabsicherung einhalten."),
+        ("Overconfidence & Illusion of Control", "In Gier-Phasen mit steigender Inflation wird eigenes Timing-Können überschätzt — Positionslimits und Gewinnabsicherung einhalten."),
         ("Home Bias & Mangelnde Diversifikation", "Übergewichtung bekannter Heimat- oder Einzelwerte vermeiden — breite globale Core-ETFs bilden das stabile Fundament.")
     ]
     out = []
@@ -97,8 +85,6 @@ def build_hens_summary(sfg):
         badge = ' <span class="tag" style="margin-left:6px">Heute besonders aktiv</span>' if active_bias in title else ""
         out.append(f'<div class="news-item" style="padding:7px 0"><div class="news-title" style="font-size:.86rem">{title}{badge}</div><div class="news-desc">{desc}</div></div>')
     return "".join(out)
-
-
 def fetch_calendar_events(now_dt):
     vienna = ZoneInfo("Europe/Vienna")
     et = ZoneInfo("America/New_York")
@@ -107,58 +93,40 @@ def fetch_calendar_events(now_dt):
         ((now_dt + timedelta(days=1)).date(), "tag2", f"Tag 2 • {(now_dt + timedelta(days=1)).strftime('%a, %d.%m.')}"),
         ((now_dt + timedelta(days=2)).date(), "tag3", f"Tag 3 • {(now_dt + timedelta(days=2)).strftime('%a, %d.%m.')}"),
     ]
-    day_map = {d: (k, lbl) for d, k, lbl in day_keys}
     events = []
-    # 1. Primär: Yahoo Finance Economic Calendar pro Tag (US-Termine in CET)
+    # Nasdaq Economic Calendar API (liefert echte US-Makrotermine pro Tag als JSON)
     for d, k, lbl in day_keys:
         try:
-            url = f"https://yahoo.com{d.strftime('%Y-%m-%d')}"
+            url = f"https://nasdaq.com{d.strftime('%Y-%m-%d')}"
             r = requests.get(url, headers=HEADERS, timeout=6)
             if r.ok:
-                rows = re.findall(r'<tr[^>]*>(.*?)</tr>', r.text, flags=re.S)
+                rows = ((r.json().get("data") or {}).get("rows")) or []
                 for row in rows:
-                    cols = [re.sub(r'<[^>]+>', '', c).strip() for c in re.findall(r'<td[^>]*>(.*?)</td>', row, flags=re.S)]
-                    if len(cols) >= 6 and cols.__getitem__(1) == "US":
-                        ev_name = html_lib.unescape(cols.__getitem__(0))
-                        raw_time = cols.__getitem__(2)
-                        m = re.search(r'(\d{1,2}):(\d{2})\s*(AM|PM)', raw_time, re.I)
-                        if m:
-                            hr, mn, ap = int(m.group(1)), int(m.group(2)), m.group(3).upper()
-                            if ap == "PM" and hr != 12:
-                                hr += 12
-                            elif ap == "AM" and hr == 12:
-                                hr = 0
-                            dt_cet = datetime(d.year, d.month, d.day, hr, mn, tzinfo=et).astimezone(vienna)
-                            t_cet = dt_cet.strftime("%H:%M CET")
-                        else:
-                            t_cet = "US-Handel"
-                        rel = "Hoch" if any(w in ev_name.lower() for w in ("cpi", "gdp", "payroll", "fomc", "fed", "ism", "pce", "retail", "unemployment", "jolts", "adp")) else "Mittel"
-                        events.append({"day": k, "tagLabel": lbl, "time": t_cet, "event": ev_name, "rel": rel, "detail": f"Prognose: {cols.__getitem__(4) or '—'} | Vorher: {cols.__getitem__(5) or '—'}"})
+                    if str(row.get("country", "")).strip() not in ("United States", "US"):
+                        continue
+                    ev_name = str(row.get("eventName") or "US-Makrotermin").strip()
+                    raw_t = str(row.get("gmt") or "").strip()
+                    m = re.search(r'(\d{1,2}):(\d{2})', raw_t)
+                    if m:
+                        dt_utc = datetime(d.year, d.month, d.day, int(m.group(1)), int(m.group(2)), tzinfo=ZoneInfo("UTC")).astimezone(vienna)
+                        t_cet = dt_utc.strftime("%H:%M CET")
+                    else:
+                        t_cet = "US-Handel"
+                    rel = "Hoch" if any(w in ev_name.lower() for w in ("cpi", "gdp", "payroll", "fomc", "fed", "ism", "pce", "retail", "unemployment", "jolts", "adp", "claims", "pmi")) else "Mittel"
+                    fc = row.get("consensus") or row.get("forecast") or "—"
+                    pr = row.get("previous") or "—"
+                    events.append({"day": k, "tagLabel": lbl, "time": t_cet, "event": ev_name, "rel": rel, "detail": f"Prognose: {fc} | Vorher: {pr}"})
         except Exception:
             pass
-    # 2. Backup: ForexFactory Wochenkalender
-    if not events:
-        try:
-            r = requests.get("https://faireconomy.media", headers=HEADERS, timeout=6)
-            if r.ok:
-                for ev in r.json():
-                    if ev.get("country") == "USD":
-                        dt = datetime.fromisoformat(ev["date"]).astimezone(vienna)
-                        if dt.date() in day_map:
-                            k, lbl = day_map[dt.date()]
-                            imp = ev.get("impact", "Medium")
-                            rel = "Hoch" if imp == "High" else ("Mittel" if imp == "Medium" else "Niedrig")
-                            events.append({"day": k, "tagLabel": lbl, "time": dt.strftime("%H:%M CET"), "event": ev.get("title", "US-Termin"), "rel": rel, "detail": f"Prognose: {ev.get('forecast') or '—'} | Vorher: {ev.get('previous') or '—'}"})
-        except Exception:
-            pass
-    # 3. Ergänzung nur für Tage ohne Makrotermin
     for d, k, lbl in day_keys:
         if not any(e["day"] == k for e in events):
             if d.weekday() < 5:
-                events.append({"day": k, "tagLabel": lbl, "time": "15:30 CET", "event": "US-Börsenstart (NYSE & Nasdaq)", "rel": "Mittel", "detail": "Keine Top-US-Makrodaten • Handel bis 22:00 CET"})
+                events.append({"day": k, "tagLabel": lbl, "time": "15:30 CET", "event": "US-Börsenstart (NYSE & Nasdaq)", "rel": "Mittel", "detail": "Regulärer US-Handel bis 22:00 CET"})
             else:
                 events.append({"day": k, "tagLabel": lbl, "time": "Wochenende", "event": "US-Aktienmärkte geschlossen", "rel": "Niedrig", "detail": "Krypto-Märkte 24/7 aktiv"})
     return events
+
+
 def baro_trend_line(vals, is_float=False, unit=" Pkt"):
     if len(vals) < 2:
         return ""
@@ -169,23 +137,25 @@ def baro_trend_line(vals, is_float=False, unit=" Pkt"):
     if is_float:
         return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {diff:+.2f}{unit} vs. Gestern ({v1:.2f}{unit}) • 7T: {t7}</div>'
     return f'<div style="font-size:.74rem;font-weight:600;color:var(--text);margin-top:6px">{arrow} {int(diff):+d}{unit} vs. Gestern ({int(v1)}) • 7T: {t7}</div>'
-
-
-def inject_baro_trend(html, card_title_regex, trend_html, pin_html=None, new_score=None, new_lbl=None, new_left=None):
-    m = re.search(rf'{card_title_regex}.*?<div class="baro-foot">', html, flags=re.S)
-    if not m:
-        return html
-    chunk = m.group(0)
-    if new_score is not None:
-        chunk = re.sub(r'(<div class="baro-score">)[^<]+(</div>)', rf'\g<1>{new_score}\g<2>', chunk, count=1)
-    if new_lbl is not None:
-        chunk = re.sub(r'(<span class="baro-status [^"]+">)[^<]+(</span>)', rf'\g<1>{new_lbl}\g<2>', chunk, count=1)
-    if pin_html and '<div class="scale-track' in chunk:
-        chunk = re.sub(r'(<div class="scale-track[^"]*">)', rf'\g<1>{pin_html}', chunk, count=1)
-    if new_left is not None:
-        chunk = re.sub(r'(style="left:)[\d.]+(%)', rf'\g<1>{new_left}\g<2>', chunk, count=1)
-    chunk = chunk.replace('<div class="baro-foot">', f'{trend_html}<div class="baro-foot">', 1)
-    return html.replace(m.group(0), chunk, 1)
+def update_baro_cards(html, specs):
+    cards = re.findall(r'<div class="card baro-card">.*?<div class="baro-foot">.*?</div>\s*</div>', html, flags=re.S)
+    for idx, spec in enumerate(specs):
+        if idx >= len(cards):
+            break
+        c = cards.__getitem__(idx)
+        orig = c
+        if spec.get("score") is not None:
+            c = re.sub(r'(<div class="baro-score">)[^<]+(</div>)', rf'\g<1>{spec["score"]}\g<2>', c, count=1)
+        if spec.get("label") is not None:
+            c = re.sub(r'(<span class="baro-status [^"]+">)[^<]+(</span>)', rf'\g<1>{spec["label"]}\g<2>', c, count=1)
+        if spec.get("pin") and '<div class="scale-track' in c:
+            c = re.sub(r'(<div class="scale-track[^"]*">)', rf'\g<1>{spec["pin"]}', c, count=1)
+        if spec.get("left") is not None:
+            c = re.sub(r'(style="left:)[\d.]+(%)', rf'\g<1>{spec["left"]}\g<2>', c, count=1)
+        if spec.get("trend"):
+            c = c.replace('<div class="baro-foot">', f'{spec["trend"]}<div class="baro-foot">', 1)
+        html = html.replace(orig, c, 1)
+    return html
 
 
 def main():
@@ -224,7 +194,6 @@ def main():
     sfg_prev = sfg_h[-2] if len(sfg_h) >= 2 else sfg
     sfg_lbl = "Extreme Fear" if sfg < 25 else ("Fear" if sfg < 45 else ("Neutral" if sfg <= 55 else ("Greed" if sfg <= 75 else "Extreme Greed")))
     pin_sfg = f'<div title="Gestern: {sfg_prev}" style="position:absolute;top:-2px;left:{sfg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
-    html = inject_baro_trend(html, r"Stock Fear &amp; Greed \(0–100\)", baro_trend_line(sfg_h), pin_sfg, sfg, sfg_lbl, sfg)
 
     tru_val = 1.88
     tru_hist = [float(v["tru"]) for k, v in sorted(hist_log.items()) if isinstance(v, dict) and v.get("tru") is not None]
@@ -233,28 +202,43 @@ def main():
     elif tru_hist[-1] != tru_val:
         tru_hist.append(tru_val)
     tru_prev = tru_hist[-2] if len(tru_hist) >= 2 else tru_val
-    pin_tru = f'<div title="Gestern: {tru_prev:.2f}%" style="position:absolute;top:-2px;left:{min(100.0, (tru_prev/5.0)*100):.1f}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
-    html = inject_baro_trend(html, r"Truflation US CPI \(0\.0%–5\.0%\)", baro_trend_line(tru_hist, is_float=True, unit="%"), pin_tru, f"{tru_val:.2f}%", None, f"{min(100.0, (tru_val/5.0)*100):.1f}")
+    tru_left = f"{min(100.0, (tru_val / 5.0) * 100):.1f}"
+    pin_tru = f'<div title="Gestern: {tru_prev:.2f}%" style="position:absolute;top:-2px;left:{min(100.0, (tru_prev / 5.0) * 100):.1f}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
 
     hens_h = [max(10, min(95, 100 - x)) for x in sfg_h]
     hens, hens_prev = hens_h[-1], (hens_h[-2] if len(hens_h) >= 2 else hens_h[-1])
     hens_lbl = "Verlustaversion" if hens >= 60 else ("Ausgeglichen" if hens >= 35 else "Overconfidence")
     pin_hens = f'<div title="Gestern: {hens_prev}" style="position:absolute;top:-2px;left:{hens_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
-    html = inject_baro_trend(html, r"Behavioral Bias • Prof\. T\. Hens \(0–100\)", baro_trend_line(hens_h), pin_hens, hens, hens_lbl, hens)
 
     cfg_h = list((11, 11))
+    cfg_lbl = "Extreme Fear"
     try:
         r = requests.get("https://alternative.me", timeout=6)
         if r.ok:
             data_fg = r.json()["data"]
             cfg_h = [int(x["value"]) for x in reversed(data_fg)]
-            fg, fg_prev, lbl = cfg_h[-1], cfg_h[-2], data_fg.pop(0)["value_classification"]
-            pin_cfg = f'<div title="Gestern: {fg_prev}" style="position:absolute;top:-2px;left:{fg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
-            html = inject_baro_trend(html, r"Crypto Fear &amp; Greed \(0–100\)", baro_trend_line(cfg_h), pin_cfg, fg, lbl, fg)
+            cfg_lbl = data_fg.pop(0)["value_classification"]
     except Exception:
         pass
+    fg, fg_prev = cfg_h[-1], (cfg_h[-2] if len(cfg_h) >= 2 else cfg_h[-1])
+    pin_cfg = f'<div title="Gestern: {fg_prev}" style="position:absolute;top:-2px;left:{fg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
 
-    active_idx = 0 if sfg < 35 else (1 if sfg <= 65 else 2)
+    html = update_baro_cards(html, [
+        {"score": sfg, "label": sfg_lbl, "pin": pin_sfg, "left": sfg, "trend": baro_trend_line(sfg_h)},
+        {"score": f"{tru_val:.2f}%", "label": None, "pin": pin_tru, "left": tru_left, "trend": baro_trend_line(tru_hist, is_float=True, unit="%")},
+        {"score": hens, "label": hens_lbl, "pin": pin_hens, "left": hens, "trend": baro_trend_line(hens_h)},
+        {"score": fg, "label": cfg_lbl, "pin": pin_cfg, "left": fg, "trend": baro_trend_line(cfg_h)},
+    ])
+
+    # Multi-Faktor-Matrix: Kaufen (0), Halten & Rebalancing (1), Verkaufen (2)
+    is_rebound = len(sp_h) >= 4 and sp_h[-1] > sp_h[-2] and sp_h[-1] < max(sp_h)
+    if sfg < 40 or (is_rebound and tru_val <= 2.2):
+        active_idx = 0
+    elif sfg > 80 and tru_val > 2.5:
+        active_idx = 2
+    else:
+        active_idx = 1
+
     html = html.replace('class="zone-box active-zone"', 'class="zone-box"')
     parts = html.split('<div class="zone-box">')
     if len(parts) >= 4:
@@ -265,7 +249,7 @@ def main():
     news_html = fetch_news_html()
     if news_html:
         html = re.sub(r'(<h2>Executive Market News Summary.*?</h2>).*?(</div>\s*<div class="card">\s*<h2>Behavioral Finance Impuls)', rf'\g<1>\n      {news_html}\n    \g<2>', html, count=1, flags=re.S)
-    html = re.sub(r'(<h2>Behavioral Finance Impuls.*?</h2>).*?(</div>\s*</section>)', rf'\g<1>\n      {build_hens_summary(sfg)}\n    \g<2>', html, count=1, flags=re.S)
+    html = re.sub(r'(<h2>Behavioral Finance Impuls.*?</h2>).*?(</div>\s*</section>)', rf'\g<1>\n      {build_hens_summary(active_idx)}\n    \g<2>', html, count=1, flags=re.S)
 
     try:
         df = yf.download(list(WATCH_STOCKS.keys()), period="5d", group_by="ticker", progress=False, threads=False)
