@@ -7,6 +7,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
 import yfinance as yf
+import socket
+socket.setdefaulttimeout(6)
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATE_FILE = BASE_DIR / "template.html"
@@ -233,7 +235,7 @@ def main():
 
     # 7. Top 8 Gainers & Losers
     try:
-        df = yf.download(list(WATCH_STOCKS.keys()), period="5d", group_by="ticker", progress=False, threads=True, timeout=10)
+         df = yf.download(list(WATCH_STOCKS.keys()), period="5d", group_by="ticker", progress=False, threads=False)
         res = [(s, n, float(df[s]["Close"].dropna().iloc[-1]), ((float(df[s]["Close"].dropna().iloc[-1]) - float(df[s]["Close"].dropna().iloc[-2])) / float(df[s]["Close"].dropna().iloc[-2])) * 100) for s, n in WATCH_STOCKS.items() if len(df[s]["Close"].dropna()) >= 2]
         res.sort(key=lambda x: x.__getitem__(3), reverse=True)
         if len(res) >= 8:
