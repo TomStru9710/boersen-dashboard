@@ -308,26 +308,37 @@ def main():
     for isin, ticker in KNOWN_EUR_TICKERS.items():
         dated = get_hist_dated(ticker, "1y")
         if len(dated) >= 2:
-            d_last, last = dated[-1]
-            _, prev = dated[-2]
+            c = [round(v, 2) for _, v in dated]
+            prev = c[-1]
+            last = prev
+            try:
+                lp = float(getattr(yf.Ticker(ticker).fast_info, "last_price", 0) or 0)
+                if lp > 0 and abs(lp - prev) / prev < 0.15:
+                    last = round(lp, 2)
+                    if dated[-1].__getitem__(0) == now.date():
+                        prev = c[-2]
+                        c[-1] = last
+                    else:
+                        c.append(last)
+                else:
+                    prev = c[-2]
+            except Exception:
+                prev = c[-2]
             pct = ((last - prev) / prev) * 100
-            p7_list = [v for dt, v in dated if (d_last - dt).days >= 7]
-            p30_list = [v for dt, v in dated if (d_last - dt).days >= 30]
-            base7 = p7_list[-1] if p7_list else dated.__getitem__(0).__getitem__(1)
-            base30 = p30_list[-1] if p30_list else dated.__getitem__(0).__getitem__(1)
-            p7 = ((last - base7) / base7) * 100
-            p1m = ((last - base30) / base30) * 100
+            b7 = c[-6] if len(c) >= 6 else c.__getitem__(0)
+            b1m = c[-22] if len(c) >= 22 else c.__getitem__(0)
+            p7 = ((last - b7) / b7) * 100
+            p1m = ((last - b1m) / b1m) * 100
             a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
             a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
-            c = [round(v, 2) for _, v in dated]
             live_etfs[isin] = {
                 "price": f"€{last:,.2f}",
                 "chg": f"{pct:+.2f}%",
-                "trend": f"7T: {p7:+.1f}% {a7} • 1M: {p1m:+.1f}% {a1m}",
+                "trend": f"7T: {p7:+.2f}% {a7} • 1M: {p1m:+.2f}% {a1m}",
                 "up": pct >= 0,
                 "series": {"1M": c[-22:] if len(c) >= 22 else c, "6M": c[-126::5] if len(c) >= 10 else c, "1Y": c[::10] if len(c) >= 20 else c},
             }
-
+            
     saved_crypto = hist_log.get("_last_crypto", {})
     crypto_stamp = hist_log.get("_last_crypto_time", stamp)
     fetched_c = {}
