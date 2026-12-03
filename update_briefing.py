@@ -365,4 +365,19 @@ window.addEventListener('DOMContentLoaded', function() {{
 }});
 </script>
 </body>"""
-html = html.replace("</body>", patch_js, 1)
+    html = html.replace("</body>", patch_js, 1)
+
+    hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1], "tru": tru_val}
+    hist_log["_last_crypto"] = saved_crypto
+    hist_log["_last_crypto_time"] = crypto_stamp
+    HISTORY_FILE.write_text(json.dumps(hist_log, indent=2), encoding="utf-8")
+
+    html = re.sub(r'<button[^>]*onclick="refreshAll\(\)"[^>]*>.*?</button>', '', html, count=1, flags=re.S)
+    html = re.sub(r'<div class="badge">Letztes Update:.*?</div>', f'<div class="badge">Daten-Stand: <strong>{stamp}</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>', html, count=1, flags=re.S)
+    html = re.sub(r'(Stand Ende Nov 2026|Aktualisiert: [^<]+)', f"Aktualisiert: {stamp}", html)
+    OUTPUT_FILE.write_text(html, encoding="utf-8")
+    print(f"[{stamp}] Update erfolgreich.")
+
+
+if __name__ == "__main__":
+    main()
