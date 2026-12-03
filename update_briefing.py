@@ -44,13 +44,13 @@ HEADERS = {
     "Referer": "https://nasdaq.com/",
 }
 
-
-def get_hist(sym, period="14d"):
+def get_hist_dated(sym, period="3mo"):
     try:
-        h = yf.Ticker(sym).history(period=period, timeout=6)["Close"].dropna()
-        return [float(x) for x in h.tolist()]
+        s = yf.Ticker(sym).history(period=period, auto_adjust=True, timeout=6)["Close"].dropna()
+        return [(idx.date(), float(val)) for idx, val in s.items()]
     except Exception:
         return []
+        
 def fetch_news_html():
     items = []
     for sym in ("^GSPC", "SPY", "QQQ", "^DJI"):
@@ -300,35 +300,42 @@ def main():
 
     live_etfs = {}
     for isin, ticker in KNOWN_EUR_TICKERS.items():
-        c = [round(x, 2) for x in get_hist(ticker, "1y")]
-        if len(c) >= 2:
-            last, prev = c[-1], c[-2]
+        dated = get_hist_dated(ticker, "1y")
+        if len(dated) >= 2:
+            d_last, last = dated[-1]
+            _, prev = dated[-2]
             pct = ((last - prev) / prev) * 100
-            p7 = ((last - c[-6]) / c[-6]) * 100 if len(c) >= 6 else pct
-            p1m = ((last - c[-22]) / c[-22]) * 100 if len(c) >= 22 else p7
+            p7_list = [v for dt, v in dated if (d_last - dt).days >= 7]
+            p30_list = [v for dt, v in dated if (d_last - dt).days >= 30]
+            base7 = p7_list[-1] if p7_list else dated.__getitem__(0).__getitem__(1)
+            base30 = p30_list[-1] if p30_list else dated.__getitem__(0).__getitem__(1)
+            p7 = ((last - base7) / base7) * 100
+            p1m = ((last - base30) / base30) * 100
             a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
             a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
-            s_1m = c[-22:] if len(c) >= 22 else c
-            s_6m = c[-126::5] if len(c) >= 10 else c
-            s_1y = c[::10] if len(c) >= 20 else c
+            c = [round(v, 2) for _, v in dated]
             live_etfs[isin] = {
                 "price": f"€{last:,.2f}",
                 "chg": f"{pct:+.2f}%",
                 "trend": f"7T: {p7:+.1f}% {a7} • 1M: {p1m:+.1f}% {a1m}",
                 "up": pct >= 0,
-                "series": {"1M": s_1m, "6M": s_6m, "1Y": s_1y},
+                "series": {"1M": c[-22:] if len(c) >= 22 else c, "6M": c[-126::5] if len(c) >= 10 else c, "1Y": c[::10] if len(c) >= 20 else c},
             }
 
     saved_crypto = hist_log.get("_last_crypto", {})
     crypto_stamp = hist_log.get("_last_crypto_time", stamp)
     fetched_c = {}
     for cid, ysym in [("bitcoin", "BTC-USD"), ("ethereum", "ETH-USD"), ("ripple", "XRP-USD"), ("solana", "SOL-USD"), ("aave", "AAVE-USD"), ("cardano", "ADA-USD"), ("dogecoin", "DOGE-USD")]:
-        ch = get_hist(ysym, "10d")
-        if len(ch) >= 2:
-            p24 = ((ch[-1] - ch[-2]) / ch[-2]) * 100
-            p7 = ((ch[-1] - ch.__getitem__(0)) / ch.__getitem__(0)) * 100
+        dated_c = get_hist_dated(ysym, "14d")
+        if len(dated_c) >= 2:
+            d_last, last = dated_c[-1]
+            _, prev = dated_c[-2]
+            p24 = ((last - prev) / prev) * 100
+            p7_list = [v for dt, v in dated_c if (d_last - dt).days >= 7]
+            base7 = p7_list[-1] if p7_list else dated_c.__getitem__(0).__getitem__(1)
+            p7 = ((last - base7) / base7) * 100
             a7 = "↗ Aufwärts" if p7 > 1.0 else ("↘ Abwärts" if p7 < -1.0 else "→ Seitwärts")
-            fetched_c[cid] = {"usd": ch[-1], "usd_24h_change": p24, "trend_txt": f"7T: {p7:+.1f}% ({a7})"}
+            fetched_c[cid] = {"usd": last, "usd_24h_change": p24, "trend_txt": f"7T: {p7:+.1f}% ({a7})"}
     if fetched_c:
         saved_crypto = fetched_c
         crypto_stamp = stamp
