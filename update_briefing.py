@@ -50,24 +50,17 @@ def get_hist(sym, period="14d"):
     except Exception:
         return []
         
+YOUNG_ISINS = {"IE000VAHT5T0", "IE000L6ZMMC4", "IE000A9G9R73"}
+
 def fetch_etf_by_isin(isin, fallback_ticker):
-    # Schneller, zuverlässiger Abruf ohne Cloud-IP-Blockade (1mo = exakt 21-22 Handelstage)
     c = [round(x, 3) for x in get_hist(fallback_ticker, "1mo")]
     if len(c) >= 2:
         last, prev = c[-1], c[-2]
         pct_1d = ((last - prev) / prev) * 100
+        if isin in YOUNG_ISINS:
+            return last, pct_1d, None, None
         pct_1w = ((last - c[-6]) / c[-6]) * 100 if len(c) >= 6 else pct_1d
         pct_1m = ((last - c.__getitem__(0)) / c.__getitem__(0)) * 100
-        return last, pct_1d, pct_1w, pct_1m
-    return None
-  
-    # 2. Sekundär: Yahoo Finance nur als Notfall-Backup (ohne verfälschte Monats-Offsets)
-    c = [round(x, 3) for x in get_hist(fallback_ticker, "1mo")]
-    if len(c) >= 2:
-        last, prev = c[-1], c[-2]
-        pct_1d = ((last - prev) / prev) * 100
-        pct_1w = ((last - c[-6]) / c[-6]) * 100 if len(c) >= 6 else pct_1d
-        pct_1m = ((last - c[0]) / c[0]) * 100
         return last, pct_1d, pct_1w, pct_1m
     return None
         
@@ -324,8 +317,12 @@ def main():
         c_chart = [round(x, 2) for x in get_hist(ticker, "1y")]
         if res_etf:
             last, pct, p7, p1m = res_etf
-            a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
-            a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
+            if p7 is None or p1m is None:
+                trend_str = "Neuauflage 2026 • Performance: siehe Onvista-Link"
+            else:
+                a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
+                a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
+                trend_str = f"7T: {p7:+.2f}% {a7} • 1M: {p1m:+.2f}% {a1m}"
             if c_chart:
                 c_chart[-1] = round(last, 2)
             else:
@@ -333,7 +330,7 @@ def main():
             live_etfs[isin] = {
                 "price": f"€{last:,.2f}",
                 "chg": f"{pct:+.2f}%",
-                "trend": f"7T: {p7:+.2f}% {a7} • 1M: {p1m:+.2f}% {a1m}",
+                "trend": trend_str,
                 "up": pct >= 0,
                 "series": {
                     "1M": c_chart[-22:] if len(c_chart) >= 22 else c_chart,
