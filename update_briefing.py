@@ -51,23 +51,16 @@ def get_hist(sym, period="14d"):
         return []
         
 def fetch_etf_by_isin(isin, fallback_ticker):
-    # 1. Primär: Direkter ISIN-Abruf über Lang & Schwarz / Tradegate / Onvista-Suche
-    try:
-        url = f"https://onvista.de{isin}/snapshot"
-        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=6)
-        if r.ok:
-            data = r.json()
-            quote = data.get("quote") or {}
-            perf = data.get("performance") or {}
-            last = float(quote.get("last") or 0)
-            pct_1d = float(quote.get("performancePct") or 0)
-            pct_1w = float(perf.get("performance1wPct") or pct_1d)
-            pct_1m = float(perf.get("performance1mPct") or pct_1w)
-            if last > 0:
-                return last, pct_1d, pct_1w, pct_1m
-    except Exception:
-        pass
-
+    # Schneller, zuverlässiger Abruf ohne Cloud-IP-Blockade (1mo = exakt 21-22 Handelstage)
+    c = [round(x, 3) for x in get_hist(fallback_ticker, "1mo")]
+    if len(c) >= 2:
+        last, prev = c[-1], c[-2]
+        pct_1d = ((last - prev) / prev) * 100
+        pct_1w = ((last - c[-6]) / c[-6]) * 100 if len(c) >= 6 else pct_1d
+        pct_1m = ((last - c.__getitem__(0)) / c.__getitem__(0)) * 100
+        return last, pct_1d, pct_1w, pct_1m
+    return None
+  
     # 2. Sekundär: Yahoo Finance nur als Notfall-Backup (ohne verfälschte Monats-Offsets)
     c = [round(x, 3) for x in get_hist(fallback_ticker, "1mo")]
     if len(c) >= 2:
