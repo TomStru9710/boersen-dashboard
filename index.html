@@ -125,7 +125,7 @@ tr:hover td{background:rgba(241,245,249,.65)}
       <div class="sub"><strong>Donnerstag, 03.12.2026</strong> • S&amp;P 500, Nasdaq, UCITS ETFs &amp; Digital Assets • Hell-Modus</div>
     </div>
     <div class="controls">
-      <div class="badge">Daten-Stand: <strong>Donnerstag, 03.12.2026 • 11:23 CET</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>
+      <div class="badge">Daten-Stand: <strong>Donnerstag, 03.12.2026 • 11:30 CET</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>
       
     </div>
   </header>
@@ -678,11 +678,11 @@ window.addEventListener('DOMContentLoaded', function() {
         }
       });
     }
-    const lc = {"bitcoin": {"usd": 53598.08984375, "usd_24h_change": -8.952067410359222, "trend_txt": "7T: -10.3% (\u2198 Abw\u00e4rts)"}, "ethereum": {"usd": 1534.3800048828125, "usd_24h_change": -6.725547259144311, "trend_txt": "7T: -8.5% (\u2198 Abw\u00e4rts)"}, "ripple": {"usd": 0.8871999979019165, "usd_24h_change": -4.201238370565587, "trend_txt": "7T: -4.0% (\u2198 Abw\u00e4rts)"}, "solana": {"usd": 65.41000366210938, "usd_24h_change": -7.144286788686216, "trend_txt": "7T: -6.1% (\u2198 Abw\u00e4rts)"}, "aave": {"usd": 88.11000061035156, "usd_24h_change": -6.51324117701438, "trend_txt": "7T: -6.2% (\u2198 Abw\u00e4rts)"}, "cardano": {"usd": 0.13765999674797058, "usd_24h_change": -4.145167340149963, "trend_txt": "7T: -4.6% (\u2198 Abw\u00e4rts)"}, "dogecoin": {"usd": 0.054420001804828644, "usd_24h_change": -5.674762536469833, "trend_txt": "7T: -1.5% (\u2198 Abw\u00e4rts)"}};
+    const lc = {"bitcoin": {"usd": 53475.12890625, "usd_24h_change": -9.160943121812668, "trend_txt": "7T: -10.5% (\u2198 Abw\u00e4rts)"}, "ethereum": {"usd": 1531.219970703125, "usd_24h_change": -6.917644691211187, "trend_txt": "7T: -8.7% (\u2198 Abw\u00e4rts)"}, "ripple": {"usd": 0.8876000046730042, "usd_24h_change": -4.1580461327339755, "trend_txt": "7T: -4.0% (\u2198 Abw\u00e4rts)"}, "solana": {"usd": 65.48999786376953, "usd_24h_change": -7.030727421126873, "trend_txt": "7T: -6.0% (\u2198 Abw\u00e4rts)"}, "aave": {"usd": 88.06999969482422, "usd_24h_change": -6.555683078236703, "trend_txt": "7T: -6.2% (\u2198 Abw\u00e4rts)"}, "cardano": {"usd": 0.1368899941444397, "usd_24h_change": -4.681332329636568, "trend_txt": "7T: -5.2% (\u2198 Abw\u00e4rts)"}, "dogecoin": {"usd": 0.05449000000953674, "usd_24h_change": -5.553435872336456, "trend_txt": "7T: -1.4% (\u2198 Abw\u00e4rts)"}};
     const cNote = document.getElementById('cryptoNote');
     if (Object.keys(lc).length && typeof renderCrypto === 'function') {
       renderCrypto(lc);
-      if (cNote && cNote.textContent.includes('Fallback')) cNote.textContent = 'Letzte gespeicherte Kurse vom Donnerstag, 03.12.2026 • 11:23 CET (CoinGecko API-Limit aktiv).';
+      if (cNote && cNote.textContent.includes('Fallback')) cNote.textContent = 'Letzte gespeicherte Kurse vom Donnerstag, 03.12.2026 • 11:30 CET (CoinGecko API-Limit aktiv).';
       const ids = ['bitcoin','ethereum','ripple','solana','aave','cardano','dogecoin'];
       document.querySelectorAll('#cryptoBody tr').forEach((tr, i) => {
         const pill = tr.querySelector('.pill');
