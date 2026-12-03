@@ -305,32 +305,37 @@ def main():
     cal_data = fetch_calendar_events(now)
 
     live_etfs = {}
+    today_d = now.date()
     for isin, ticker in KNOWN_EUR_TICKERS.items():
         dated = get_hist_dated(ticker, "1y")
         if len(dated) >= 2:
-            c = [round(v, 2) for _, v in dated]
-            prev = c[-1]
+            prev = dated[-1].__getitem__(1)
             last = prev
             try:
                 lp = float(getattr(yf.Ticker(ticker).fast_info, "last_price", 0) or 0)
                 if lp > 0 and abs(lp - prev) / prev < 0.15:
-                    last = round(lp, 2)
-                    if dated[-1].__getitem__(0) == now.date():
-                        prev = c[-2]
-                        c[-1] = last
+                    last = lp
+                    if dated[-1].__getitem__(0) == today_d:
+                        prev = dated[-2].__getitem__(1)
+                        dated[-1] = (today_d, last)
                     else:
-                        c.append(last)
+                        dated.append((today_d, last))
                 else:
-                    prev = c[-2]
+                    prev = dated[-2].__getitem__(1)
             except Exception:
-                prev = c[-2]
+                prev = dated[-2].__getitem__(1)
+
             pct = ((last - prev) / prev) * 100
-            b7 = c[-6] if len(c) >= 6 else c.__getitem__(0)
-            b1m = c[-22] if len(c) >= 22 else c.__getitem__(0)
+            d_end = dated[-1].__getitem__(0)
+            w1 = [v for dt, v in dated if (d_end - dt).days >= 7]
+            m1 = [v for dt, v in dated if (d_end - dt).days >= 30]
+            b7 = w1[-1] if w1 else dated.__getitem__(0).__getitem__(1)
+            b1m = m1[-1] if m1 else dated.__getitem__(0).__getitem__(1)
             p7 = ((last - b7) / b7) * 100
             p1m = ((last - b1m) / b1m) * 100
             a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
             a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
+            c = [round(v, 3) for _, v in dated]
             live_etfs[isin] = {
                 "price": f"€{last:,.2f}",
                 "chg": f"{pct:+.2f}%",
