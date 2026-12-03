@@ -297,15 +297,32 @@ def main():
         if len(c) >= 2:
             last, prev = c[-1], c[-2]
             pct = ((last - prev) / prev) * 100
-            live_etfs[isin] = {"price": f"€{last:,.2f}", "chg": f"{pct:+.2f}%", "up": pct >= 0, "series": {"1M": c[-22:], "6M": c[-126::5], "1Y": c[::10]}}
+            p7 = ((last - c[-6]) / c[-6]) * 100 if len(c) >= 6 else pct
+            p1m = ((last - c[-22]) / c[-22]) * 100 if len(c) >= 22 else p7
+            a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
+            a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
+            live_etfs[isin] = {
+                "price": f"€{last:,.2f}",
+                "chg": f"{pct:+.2f}%",
+                "trend": f"7T: {p7:+.1f}% {a7} • 1M: {p1m:+.1f}% {a1m}",
+                "up": pct >= 0,
+                "series": {"1M": c[-22:], "6M": c[-126::5], "1Y": c[::10]},
+            }
 
     saved_crypto = hist_log.get("_last_crypto", {})
     crypto_stamp = hist_log.get("_last_crypto_time", stamp)
     fetched_c = {}
     for cid, ysym in [("bitcoin", "BTC-USD"), ("ethereum", "ETH-USD"), ("ripple", "XRP-USD"), ("solana", "SOL-USD"), ("aave", "AAVE-USD"), ("cardano", "ADA-USD"), ("dogecoin", "DOGE-USD")]:
-        ch = get_hist(ysym, "5d")
+        ch = get_hist(ysym, "10d")
         if len(ch) >= 2:
-            fetched_c[cid] = {"usd": ch[-1], "usd_24h_change": ((ch[-1] - ch[-2]) / ch[-2]) * 100}
+            p24 = ((ch[-1] - ch[-2]) / ch[-2]) * 100
+            p7 = ((ch[-1] - ch.__getitem__(0)) / ch.__getitem__(0)) * 100
+            a7 = "↗ Aufwärts" if p7 > 1.0 else ("↘ Abwärts" if p7 < -1.0 else "→ Seitwärts")
+            fetched_c[cid] = {
+                "usd": ch[-1],
+                "usd_24h_change": p24,
+                "trend_txt": f"7T: {p7:+.1f}% ({a7})",
+            }
     if fetched_c:
         saved_crypto = fetched_c
         crypto_stamp = stamp
@@ -322,30 +339,29 @@ window.addEventListener('DOMContentLoaded', function() {{
     if (typeof ETFS !== 'undefined') {{
       ETFS.forEach(e => {{ if (le[e.isin]) Object.assign(e, le[e.isin]); }});
       if (typeof renderEtfs === 'function') renderEtfs();
+      document.querySelectorAll('#etfBody tr').forEach(tr => {{
+        const isinEl = tr.querySelector('.isin');
+        const pill = tr.querySelector('.pill');
+        if (isinEl && pill && le[isinEl.textContent.trim()] && le[isinEl.textContent.trim()].trend) {{
+          pill.insertAdjacentHTML('afterend', '<div style="font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap">' + le[isinEl.textContent.trim()].trend + '</div>');
+        }}
+      }});
     }}
     const lc = {json.dumps(saved_crypto)};
     const cNote = document.getElementById('cryptoNote');
     if (Object.keys(lc).length && typeof renderCrypto === 'function') {{
       renderCrypto(lc);
       if (cNote && cNote.textContent.includes('Fallback')) cNote.textContent = 'Letzte gespeicherte Kurse vom {crypto_stamp} (CoinGecko API-Limit aktiv).';
+      const ids = ['bitcoin','ethereum','ripple','solana','aave','cardano','dogecoin'];
+      document.querySelectorAll('#cryptoBody tr').forEach((tr, i) => {{
+        const pill = tr.querySelector('.pill');
+        const item = lc[ids[i]];
+        if (pill && item && item.trend_txt) {{
+          pill.insertAdjacentHTML('afterend', '<div style="font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap">' + item.trend_txt + '</div>');
+        }}
+      }});
     }}
   }} catch (err) {{ console.error(err); }}
 }});
 </script>
 </body>"""
-    html = html.replace("</body>", patch_js, 1)
-
-    hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1], "tru": tru_val}
-    hist_log["_last_crypto"] = saved_crypto
-    hist_log["_last_crypto_time"] = crypto_stamp
-    HISTORY_FILE.write_text(json.dumps(hist_log, indent=2), encoding="utf-8")
-
-    html = re.sub(r'<button[^>]*onclick="refreshAll\(\)"[^>]*>.*?</button>', '', html, count=1, flags=re.S)
-    html = re.sub(r'<div class="badge">Letztes Update:.*?</div>', f'<div class="badge">Daten-Stand: <strong>{stamp}</strong><br>Auto-Update: <strong>Täglich 08:00 CET</strong></div>', html, count=1, flags=re.S)
-    html = re.sub(r'(Stand Ende Nov 2026|Aktualisiert: [^<]+)', f"Aktualisiert: {stamp}", html)
-    OUTPUT_FILE.write_text(html, encoding="utf-8")
-    print(f"[{stamp}] Update erfolgreich.")
-
-
-if __name__ == "__main__":
-    main()
