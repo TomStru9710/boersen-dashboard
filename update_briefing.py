@@ -303,8 +303,12 @@ def main():
     eurusd = fx_h[-1] if fx_h else 1.0
     for isin, ticker in KNOWN_EUR_TICKERS.items():
         c = [round(x, 2) for x in get_hist(ticker, "1y")]
-        if c and (yf.Ticker(ticker).fast_info.get("currency") == "USD"):
-            c = [round(x / eurusd, 2) for x in c]
+        try:
+            cur = getattr(yf.Ticker(ticker).fast_info, "currency", "EUR")
+            if c and cur == "USD":
+                c = [round(x / eurusd, 2) for x in c]
+        except Exception:
+            pass
         if len(c) < 2:
             c = [round(x, 2) for x in get_hist("VWCE.DE", "1y")]
             last, prev = c[-1], c[-2]
