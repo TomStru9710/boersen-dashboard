@@ -299,18 +299,9 @@ def main():
     cal_data = fetch_calendar_events(now)
 
     live_etfs = {}
-    fx_h = get_hist("EURUSD=X", "5d")
-    eurusd = fx_h[-1] if fx_h else 1.0
     for isin, ticker in KNOWN_EUR_TICKERS.items():
         c = [round(x, 2) for x in get_hist(ticker, "1y")]
-        try:
-            cur = getattr(yf.Ticker(ticker).fast_info, "currency", "EUR")
-            if c and cur == "USD":
-                c = [round(x / eurusd, 2) for x in c]
-        except Exception:
-            pass
-        if len(c) < 2:
-            c = [round(x, 2) for x in get_hist("VWCE.DE", "1y")]
+        if len(c) >= 2:
             last, prev = c[-1], c[-2]
             pct = ((last - prev) / prev) * 100
             p7 = ((last - c[-6]) / c[-6]) * 100 if len(c) >= 6 else pct
@@ -320,12 +311,6 @@ def main():
             s_1m = c[-22:] if len(c) >= 22 else c
             s_6m = c[-126::5] if len(c) >= 10 else c
             s_1y = c[::10] if len(c) >= 20 else c
-            if s_1m[-1] != last:
-                s_1m.append(last)
-            if s_6m[-1] != last:
-                s_6m.append(last)
-            if s_1y[-1] != last:
-                s_1y.append(last)
             live_etfs[isin] = {
                 "price": f"€{last:,.2f}",
                 "chg": f"{pct:+.2f}%",
@@ -343,75 +328,20 @@ def main():
             p24 = ((ch[-1] - ch[-2]) / ch[-2]) * 100
             p7 = ((ch[-1] - ch.__getitem__(0)) / ch.__getitem__(0)) * 100
             a7 = "↗ Aufwärts" if p7 > 1.0 else ("↘ Abwärts" if p7 < -1.0 else "→ Seitwärts")
-            fetched_c[cid] = {
-                "usd": ch[-1],
-                "usd_24h_change": p24,
-                "trend_txt": f"7T: {p7:+.1f}% ({a7})",
-            }
+            fetched_c[cid] = {"usd": ch[-1], "usd_24h_change": p24, "trend_txt": f"7T: {p7:+.1f}% ({a7})"}
     if fetched_c:
         saved_crypto = fetched_c
         crypto_stamp = stamp
 
-        patch_js = f"""<script>
-window.addEventListener('DOMContentLoaded', function() {{
-  try {{
-    const calNew = {json.dumps(cal_data, ensure_ascii=False)};
-    if (Array.isArray(calNew) && calNew.length && typeof CAL_EVENTS !== 'undefined') {{
-      CAL_EVENTS.length = 0; calNew.forEach(x => CAL_EVENTS.push(x));
-      if (typeof renderCal === 'function') renderCal();
-    }}
-    const le = {json.dumps(live_etfs)};
-    if (typeof ETFS !== 'undefined') {{
-      ETFS.forEach(e => {{
-        const d = le[e.isin];
-        if (!d) return;
-        e.price = d.price;
-        e.chg = d.chg;
-        e.up = d.up;
-        e.trend = d.trend;
-        if (d.series) {{
-          e.series = d.series;
-          if (Array.isArray(e.pts)) e.pts = d.series['1M'];
-          if (Array.isArray(e.hist)) e.hist = d.series['1M'];
-          if (Array.isArray(e.data)) e.data = d.series['1M'];
-        }}
-      }});
-      if (typeof renderEtfs === 'function') renderEtfs();
-      document.querySelectorAll('#etfBody tr').forEach(tr => {{
-        const isinEl = tr.querySelector('.isin');
-        const pill = tr.querySelector('.pill');
-        const d = isinEl ? le[isinEl.textContent.trim()] : null;
-        if (d && pill && d.trend) {{
-          pill.insertAdjacentHTML('afterend', '<div style="font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap">' + d.trend + '</div>');
-        }}
-        const poly = tr.querySelector('svg polyline');
-        if (d && poly && d.series && d.series['1M'].length >= 2) {{
-          const arr = d.series['1M'];
-          const mn = Math.min(...arr), mx = Math.max(...arr), sp = (mx - mn) || 1;
-          const pts = arr.map((v, idx) => ((idx / (arr.length - 1)) * 76 + 2).toFixed(1) + ',' + (26 - ((v - mn) / sp) * 22).toFixed(1)).join(' ');
-          poly.setAttribute('points', pts);
-          poly.setAttribute('stroke', d.up ? '#059669' : '#dc2626');
-        }}
-      }});
-    }}
-    const lc = {json.dumps(saved_crypto)};
-    const cNote = document.getElementById('cryptoNote');
-    if (Object.keys(lc).length && typeof renderCrypto === 'function') {{
-      renderCrypto(lc);
-      if (cNote && cNote.textContent.includes('Fallback')) cNote.textContent = 'Letzte gespeicherte Kurse vom {crypto_stamp} (CoinGecko API-Limit aktiv).';
-      const ids = ['bitcoin','ethereum','ripple','solana','aave','cardano','dogecoin'];
-      document.querySelectorAll('#cryptoBody tr').forEach((tr, i) => {{
-        const pill = tr.querySelector('.pill');
-        const item = lc[ids[i]];
-        if (pill && item && item.trend_txt) {{
-          pill.insertAdjacentHTML('afterend', '<div style="font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap">' + item.trend_txt + '</div>');
-        }}
-      }});
-    }}
-  }} catch (err) {{ console.error(err); }}
-}});
-</script>
-</body>"""
+    payload = json.dumps({"cal": cal_data, "etfs": live_etfs, "crypto": saved_crypto, "cStamp": crypto_stamp}, ensure_ascii=False)
+    patch_js = (
+        "<script>window.addEventListener('DOMContentLoaded',function(){"
+        "var D=" + payload + ";"
+        "if(D.cal&&D.cal.length&&typeof CAL_EVENTS!=='undefined'){CAL_EVENTS.length=0;D.cal.forEach(function(x){CAL_EVENTS.push(x);});if(typeof renderCal==='function')renderCal();}"
+        "if(typeof ETFS!=='undefined'){ETFS.forEach(function(e){var d=D.etfs[e.isin];if(d){e.price=d.price;e.chg=d.chg;e.up=d.up;e.trend=d.trend;e.series=d.series;if(Array.isArray(e.pts))e.pts=d.series['1M'];if(Array.isArray(e.hist))e.hist=d.series['1M'];if(Array.isArray(e.data))e.data=d.series['1M'];}});if(typeof renderEtfs==='function')renderEtfs();document.querySelectorAll('#etfBody tr').forEach(function(tr){var ie=tr.querySelector('.isin'),pl=tr.querySelector('.pill'),d=ie?D.etfs[ie.textContent.trim()]:null;if(d&&pl&&d.trend)pl.insertAdjacentHTML('afterend','<div style=\"font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap\">'+d.trend+'</div>');});}"
+        "if(D.crypto&&Object.keys(D.crypto).length&&typeof renderCrypto==='function'){renderCrypto(D.crypto);var cn=document.getElementById('cryptoNote');if(cn&&cn.textContent.includes('Fallback'))cn.textContent='Letzte gespeicherte Kurse vom '+D.cStamp+' (CoinGecko API-Limit aktiv).';var ids=['bitcoin','ethereum','ripple','solana','aave','cardano','dogecoin'];document.querySelectorAll('#cryptoBody tr').forEach(function(tr,i){var pl=tr.querySelector('.pill'),it=D.crypto[ids[i]];if(pl&&it&&it.trend_txt)pl.insertAdjacentHTML('afterend','<div style=\"font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap\">'+it.trend_txt+'</div>');});}"
+        "});</script></body>"
+    )
     html = html.replace("</body>", patch_js, 1)
 
     hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1], "tru": tru_val}
