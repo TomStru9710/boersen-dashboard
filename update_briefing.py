@@ -365,3 +365,4 @@ window.addEventListener('DOMContentLoaded', function() {{
 }});
 </script>
 </body>"""
+html = html.replace("</body>", patch_js, 1)
