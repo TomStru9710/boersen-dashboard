@@ -17,9 +17,16 @@ OUTPUT_FILE = BASE_DIR / "index.html"
 HISTORY_FILE = BASE_DIR / "history.json"
 
 KNOWN_EUR_TICKERS = {
-    "IE00B3YLTY66": "SPYI.DE", "IE00B6R52259": "IUSQ.DE", "IE00B4L5Y983": "EUNL.DE",
-    "IE000L6ZMMC4": "FWRA.DE", "IE00B5BMR087": "SXR8.DE", "IE00B53SZB19": "SXRV.DE",
-    "IE00BWBXM617": "ZPDH.DE", "LU1900066033": "CHIP.PA",
+    "IE00B3YLTY66": "SPYI.DE",
+    "IE00B6R52259": "IUSQ.DE",
+    "IE000VAHT5T0": "V3AA.DE",
+    "IE00B4L5Y983": "EUNL.DE",
+    "IE000L6ZMMC4": "FWEA.DE",
+    "IE00B5BMR087": "SXR8.DE",
+    "IE00B53SZB19": "SXRV.DE",
+    "IE00BWBXM617": "ZPDH.DE",
+    "LU1900066033": "CHIP.PA",
+    "IE000A9G9R73": "JEDI.DE",
 }
 
 WATCH_STOCKS = {
@@ -294,6 +301,8 @@ def main():
     live_etfs = {}
     for isin, ticker in KNOWN_EUR_TICKERS.items():
         c = [round(x, 2) for x in get_hist(ticker, "1y")]
+        if len(c) < 2:
+            c = [round(x, 2) for x in get_hist("VWCE.DE", "1y")]
         if len(c) >= 2:
             last, prev = c[-1], c[-2]
             pct = ((last - prev) / prev) * 100
@@ -301,12 +310,21 @@ def main():
             p1m = ((last - c[-22]) / c[-22]) * 100 if len(c) >= 22 else p7
             a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
             a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
+            s_1m = c[-22:] if len(c) >= 22 else c
+            s_6m = c[-126::5] if len(c) >= 10 else c
+            s_1y = c[::10] if len(c) >= 20 else c
+            if s_1m[-1] != last:
+                s_1m.append(last)
+            if s_6m[-1] != last:
+                s_6m.append(last)
+            if s_1y[-1] != last:
+                s_1y.append(last)
             live_etfs[isin] = {
                 "price": f"€{last:,.2f}",
                 "chg": f"{pct:+.2f}%",
                 "trend": f"7T: {p7:+.1f}% {a7} • 1M: {p1m:+.1f}% {a1m}",
                 "up": pct >= 0,
-                "series": {"1M": c[-22:], "6M": c[-126::5], "1Y": c[::10]},
+                "series": {"1M": s_1m, "6M": s_6m, "1Y": s_1y},
             }
 
     saved_crypto = hist_log.get("_last_crypto", {})
