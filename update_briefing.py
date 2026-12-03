@@ -90,6 +90,31 @@ def fetch_news_html():
             continue
     return "".join(items[:5]) if items else None
 
+def fetch_topic_news(symbols_labels, limit=5):
+    items = []
+    for sym, label in symbols_labels:
+        try:
+            for n in (yf.Ticker(sym).news or [])[:4]:
+                c = n.get("content") or n
+                t = html_lib.escape(str(c.get("title", "")).strip())
+                summary = html_lib.escape(re.sub(r"<[^>]+>", "", str(c.get("summary") or c.get("description") or "")).strip())[:210]
+                src = html_lib.escape(str((c.get("provider") or {}).get("displayName", "Yahoo Finance")))
+                link_obj = c.get("canonicalUrl") or c.get("clickThroughUrl") or {}
+                url = link_obj.get("url") if isinstance(link_obj, dict) else (c.get("link") or f"https://yahoo.com{sym}/news")
+                if t and not any(t in x for x in items):
+                    desc_txt = summary + ("…" if len(summary) >= 205 else "") if summary else "Aktueller Marktbericht und Hintergrundanalyse."
+                    items.append(
+                        f'<div class="news-item">'
+                        f'<div class="news-meta">{src} • {label}</div>'
+                        f'<div class="news-title"><a href="{html_lib.escape(str(url))}" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none;border-bottom:1px dashed var(--accent)">{t} ↗</a></div>'
+                        f'<div class="news-desc">{desc_txt}</div>'
+                        f'</div>'
+                    )
+                if len(items) >= limit:
+                    return "".join(items)
+        except Exception:
+            continue
+    return "".join(items[:limit]) if items else ""
 
 def build_hens_summary(active_zone):
     active_bias = "Loss Aversion" if active_zone == 0 else ("Disposition Effect" if active_zone == 1 else "Overconfidence")
@@ -355,6 +380,14 @@ def main():
         "if(D.crypto&&Object.keys(D.crypto).length&&typeof renderCrypto==='function'){renderCrypto(D.crypto);var cn=document.getElementById('cryptoNote');if(cn&&cn.textContent.includes('Fallback'))cn.textContent='Letzte gespeicherte Kurse vom '+D.cStamp+' (CoinGecko API-Limit aktiv).';var ids=['bitcoin','ethereum','ripple','solana','aave','cardano','dogecoin'];document.querySelectorAll('#cryptoBody tr').forEach(function(tr,i){var pl=tr.querySelector('.pill'),it=D.crypto[ids[i]];if(pl&&it&&it.trend_txt)pl.insertAdjacentHTML('afterend','<div style=\"font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap\">'+it.trend_txt+'</div>');});}"
         "});</script></body>"
     )
+    etf_news = fetch_topic_news([("IWDA.AS", "Global ETFs"), ("SPY", "S&P 500 ETF"), ("QQQ", "Nasdaq ETF"), ("VOO", "Index-Fonds")], 5)
+    crypto_news = fetch_topic_news([("BTC-USD", "Bitcoin"), ("ETH-USD", "Ethereum"), ("SOL-USD", "Altcoins"), ("XRP-USD", "Digital Assets")], 5)
+    if etf_news:
+        etf_box = f'<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)"><div style="font-weight:700;font-size:.92rem;margin-bottom:8px">Top 5 ETF-News &amp; Fondstrends</div>{etf_news}</div>'
+        html = re.sub(r'(<tbody id="etfBody">.*?</table>\s*</div>)', rf'\g<1>{etf_box}', html, count=1, flags=re.S)
+    if crypto_news:
+        crypto_box = f'<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)"><div style="font-weight:700;font-size:.92rem;margin-bottom:8px">Top 5 Krypto-News &amp; Kurstreiber</div>{crypto_news}</div>'
+        html = re.sub(r'(<tbody id="cryptoBody">.*?</table>\s*</div>)', rf'\g<1>{crypto_box}', html, count=1, flags=re.S)
     html = html.replace("</body>", patch_js, 1)
 
     hist_log[now.strftime("%Y-%m-%d")] = {"sp500": sp_h[-1] if sp_h else None, "sfg": sfg, "hens": hens, "cfg": cfg_h[-1], "tru": tru_val}
