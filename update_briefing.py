@@ -311,31 +311,31 @@ def main():
         html = re.sub(rf'data-day="{tag}">[^<]+<', f'data-day="{tag}">Tag {idx+1}: {lbl}<', html)
     cal_data = fetch_calendar_events(now)
 
+    YOUNG_ISINS = {"IE000VAHT5T0", "IE000L6ZMMC4", "IE000A9G9R73"}
     live_etfs = {}
     for isin, ticker in KNOWN_EUR_TICKERS.items():
-        res_etf = fetch_etf_by_isin(isin, ticker)
-        c_chart = [round(x, 2) for x in get_hist(ticker, "1y")]
-        if res_etf:
-            last, pct, p7, p1m = res_etf
-            if p7 is None or p1m is None:
+        c_chart = [round(x, 3) for x in get_hist(ticker, "1y")]
+        if len(c_chart) >= 2:
+            last, prev = c_chart[-1], c_chart[-2]
+            pct = ((last - prev) / prev) * 100
+            if isin in YOUNG_ISINS:
                 trend_str = "Neuauflage 2026 • Performance: siehe Onvista-Link"
             else:
+                p7 = ((last - c_chart[-6]) / c_chart[-6]) * 100 if len(c_chart) >= 6 else pct
+                p1m = ((last - c_chart[-22]) / c_chart[-22]) * 100 if len(c_chart) >= 22 else p7
                 a7 = "↗" if p7 > 0.2 else ("↘" if p7 < -0.2 else "→")
                 a1m = "↗" if p1m > 0.5 else ("↘" if p1m < -0.5 else "→")
                 trend_str = f"7T: {p7:+.2f}% {a7} • 1M: {p1m:+.2f}% {a1m}"
-            if c_chart:
-                c_chart[-1] = round(last, 2)
-            else:
-                c_chart = [round(last, 2), round(last, 2)]
+            c_2 = [round(x, 2) for x in c_chart]
             live_etfs[isin] = {
                 "price": f"€{last:,.2f}",
                 "chg": f"{pct:+.2f}%",
                 "trend": trend_str,
                 "up": pct >= 0,
                 "series": {
-                    "1M": c_chart[-22:] if len(c_chart) >= 22 else c_chart,
-                    "6M": c_chart[-126::5] if len(c_chart) >= 10 else c_chart,
-                    "1Y": c_chart[::10] if len(c_chart) >= 20 else c_chart,
+                    "1M": c_2[-22:] if len(c_2) >= 22 else c_2,
+                    "6M": c_2[-126::5] if len(c_2) >= 10 else c_2,
+                    "1Y": c_2[::10] if len(c_2) >= 20 else c_2,
                 },
             }
             
