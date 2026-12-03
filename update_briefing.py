@@ -21,7 +21,7 @@ KNOWN_EUR_TICKERS = {
     "IE00B6R52259": "IUSQ.DE",
     "IE000VAHT5T0": "VGLA.DE",
     "IE00B4L5Y983": "EUNL.DE",
-    "IE000L6ZMMC4": "FWEA.DE",
+    "IE000L6ZMMC4": "ALLW.DE",
     "IE00B5BMR087": "SXR8.DE",
     "IE00B53SZB19": "SXRV.DE",
     "IE00BWBXM617": "ZPDH.DE",
@@ -299,11 +299,14 @@ def main():
     cal_data = fetch_calendar_events(now)
 
     live_etfs = {}
+    fx_h = get_hist("EURUSD=X", "5d")
+    eurusd = fx_h[-1] if fx_h else 1.0
     for isin, ticker in KNOWN_EUR_TICKERS.items():
         c = [round(x, 2) for x in get_hist(ticker, "1y")]
+        if c and (yf.Ticker(ticker).fast_info.get("currency") == "USD"):
+            c = [round(x / eurusd, 2) for x in c]
         if len(c) < 2:
             c = [round(x, 2) for x in get_hist("VWCE.DE", "1y")]
-        if len(c) >= 2:
             last, prev = c[-1], c[-2]
             pct = ((last - prev) / prev) * 100
             p7 = ((last - c[-6]) / c[-6]) * 100 if len(c) >= 6 else pct
