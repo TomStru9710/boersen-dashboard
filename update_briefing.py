@@ -19,14 +19,14 @@ HISTORY_FILE = BASE_DIR / "history.json"
 KNOWN_EUR_TICKERS = {
     "IE00B3YLTY66": "SPYI.DE",
     "IE00B6R52259": "IUSQ.DE",
-    "IE000VAHT5T0": "V3AA.DE",
+    "IE000VAHT5T0": "VGLA.DE",
     "IE00B4L5Y983": "EUNL.DE",
     "IE000L6ZMMC4": "FWEA.DE",
     "IE00B5BMR087": "SXR8.DE",
     "IE00B53SZB19": "SXRV.DE",
     "IE00BWBXM617": "ZPDH.DE",
     "LU1900066033": "CHIP.PA",
-    "IE000A9G9R73": "JEDI.DE",
+    "IE000A9G9R73": "ST4R.DE",
 }
 
 WATCH_STOCKS = {
@@ -355,13 +355,35 @@ window.addEventListener('DOMContentLoaded', function() {{
     }}
     const le = {json.dumps(live_etfs)};
     if (typeof ETFS !== 'undefined') {{
-      ETFS.forEach(e => {{ if (le[e.isin]) Object.assign(e, le[e.isin]); }});
+      ETFS.forEach(e => {{
+        const d = le[e.isin];
+        if (!d) return;
+        e.price = d.price;
+        e.chg = d.chg;
+        e.up = d.up;
+        e.trend = d.trend;
+        if (d.series) {{
+          e.series = d.series;
+          if (Array.isArray(e.pts)) e.pts = d.series['1M'];
+          if (Array.isArray(e.hist)) e.hist = d.series['1M'];
+          if (Array.isArray(e.data)) e.data = d.series['1M'];
+        }}
+      }});
       if (typeof renderEtfs === 'function') renderEtfs();
       document.querySelectorAll('#etfBody tr').forEach(tr => {{
         const isinEl = tr.querySelector('.isin');
         const pill = tr.querySelector('.pill');
-        if (isinEl && pill && le[isinEl.textContent.trim()] && le[isinEl.textContent.trim()].trend) {{
-          pill.insertAdjacentHTML('afterend', '<div style="font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap">' + le[isinEl.textContent.trim()].trend + '</div>');
+        const d = isinEl ? le[isinEl.textContent.trim()] : null;
+        if (d && pill && d.trend) {{
+          pill.insertAdjacentHTML('afterend', '<div style="font-size:.71rem;color:var(--muted);margin-top:3px;white-space:nowrap">' + d.trend + '</div>');
+        }}
+        const poly = tr.querySelector('svg polyline');
+        if (d && poly && d.series && d.series['1M'].length >= 2) {{
+          const arr = d.series['1M'];
+          const mn = Math.min(...arr), mx = Math.max(...arr), sp = (mx - mn) || 1;
+          const pts = arr.map((v, idx) => ((idx / (arr.length - 1)) * 76 + 2).toFixed(1) + ',' + (26 - ((v - mn) / sp) * 22).toFixed(1)).join(' ');
+          poly.setAttribute('points', pts);
+          poly.setAttribute('stroke', d.up ? '#059669' : '#dc2626');
         }}
       }});
     }}
