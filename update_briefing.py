@@ -43,7 +43,13 @@ HEADERS = {
     "Origin": "https://nasdaq.com",
     "Referer": "https://nasdaq.com/",
 }
-
+def get_hist(sym, period="14d"):
+    try:
+        h = yf.Ticker(sym).history(period=period, timeout=6)["Close"].dropna()
+        return [float(x) for x in h.tolist()]
+    except Exception:
+        return []
+        
 def get_hist_dated(sym, period="3mo"):
     try:
         s = yf.Ticker(sym).history(period=period, auto_adjust=True, timeout=6)["Close"].dropna()
