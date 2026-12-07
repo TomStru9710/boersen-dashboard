@@ -343,9 +343,9 @@ def main():
 
     # Multi-Faktor-Matrix: Kaufen (0), Halten & Rebalancing (1), Verkaufen (2)
     is_rebound = len(sp_h) >= 4 and sp_h[-1] > sp_h[-2] and sp_h[-1] < max(sp_h)
-    if sfg < 40 or (is_rebound and tru_val <= 2.2):
+    if sfg < 30 and tru_val <= 2.5:
         active_idx = 0
-    elif sfg > 80 and tru_val > 2.5:
+    elif sfg > 75 and tru_val > 2.6:
         active_idx = 2
     else:
         active_idx = 1
