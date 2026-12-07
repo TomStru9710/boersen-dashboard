@@ -357,6 +357,22 @@ def main():
         parts[active_idx + 1] = ' active-zone">' + tp
         html = '<div class="zone-box">'.join(parts[:active_idx + 1]) + '<div class="zone-box' + '<div class="zone-box">'.join(parts[active_idx + 1:])
 
+    html = html.replace(
+        "Extreme Fear (&lt; 25) + hohe Verlustaversion + Truflation unter 2.5%.",
+        "<strong>Extreme Fear (&lt; 25)</strong> + <strong>hohe Verlustaversion</strong> + <strong>Truflation unter 2.5%</strong>.",
+        1,
+    )
+    html = html.replace(
+        "Ausgeglichene Stimmung + stabile Inflation (~2.0%–2.6%).",
+        "<strong>Neutrale bis leicht ängstliche Stimmung (25–75)</strong> + <strong>Inflation 2.5%–3.0%</strong>.",
+        1,
+    )
+    html = html.replace(
+        "Extreme Greed (&gt; 75) + Overconfidence + steigende Inflation.",
+        "<strong>Extreme Greed (&gt; 75)</strong> + <strong>Overconfidence</strong> + <strong>steigende Inflation (&gt; 3.0%)</strong>.",
+        1,
+    )
+    
     news_html = fetch_news_html()
     if news_html:
         html = re.sub(r'(<h2>Executive Market News Summary.*?</h2>).*?(</div>\s*<div class="card">\s*<h2>Behavioral Finance Impuls)', rf'\g<1>\n      {news_html}\n    \g<2>', html, count=1, flags=re.S)
