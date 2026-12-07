@@ -49,6 +49,42 @@ def get_hist(sym, period="14d"):
         return [float(x) for x in h.tolist()]
     except Exception:
         return []
+
+def fetch_truflation(hist_log):
+    for url in ("https://truflation.com", "https://truflation.com"):
+        try:
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+            if r.ok:
+                m = re.search(r'(?:Truflation\s+(?:US\s+)?CPI|TruCPI-US)[^0-9]{0,100}(\d+\.\d{2})%', r.text, re.I | re.S)
+                if m:
+                    val = float(m.group(1))
+                    if 0.1 <= val <= 15.0:
+                        return val
+        except Exception:
+            pass
+    prev_vals = [float(v["tru"]) for k, v in sorted(hist_log.items()) if isinstance(v, dict) and v.get("tru") is not None and float(v["tru"]) != 1.88]
+    return prev_vals[-1] if prev_vals else 2.89
+
+def fetch_stock_fng(vx_h):
+    # 1. Primär: Echter CNN Fear & Greed Index
+    try:
+        r = requests.get(
+            "https://cnn.io",
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://cnn.com"},
+            timeout=6,
+        )
+        if r.ok:
+            fg_obj = r.json().get("fear_and_greed") or {}
+            score = int(round(float(fg_obj.get("score", 0))))
+            prev = int(round(float(fg_obj.get("previous_close", score))))
+            if 1 <= score <= 100:
+                return [prev, score]
+    except Exception:
+        pass
+    # 2. Sekundär: Kalibrierte VIX-Formel (VIX 21.67 -> Score 40 Fear)
+    if vx_h:
+        return [max(5, min(95, int(round(105 - v * 3.0)))) for v in vx_h]
+    return [42, 40]
         
 YOUNG_ISINS = {"IE000VAHT5T0", "IE000L6ZMMC4", "IE000A9G9R73"}
 
@@ -254,34 +290,41 @@ def main():
                 rf"\g<1>{arr[-1]:,.2f}\g<2>{cls}\g<3>{info_txt}\g<4>",
                 html, count=1
             )
-    sfg_h = [max(5, min(95, int(round(100 - (v - 12) * 3.2)))) for v in vx_h] if vx_h else list((50,))
+   
+    sfg_h = fetch_stock_fng(vx_h)
     sfg = sfg_h[-1]
     sfg_prev = sfg_h[-2] if len(sfg_h) >= 2 else sfg
     sfg_lbl = "Extreme Fear" if sfg < 25 else ("Fear" if sfg < 45 else ("Neutral" if sfg <= 55 else ("Greed" if sfg <= 75 else "Extreme Greed")))
     pin_sfg = f'<div title="Gestern: {sfg_prev}" style="position:absolute;top:-2px;left:{sfg_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
 
-    tru_val = 1.88
-    tru_hist = [float(v["tru"]) for k, v in sorted(hist_log.items()) if isinstance(v, dict) and v.get("tru") is not None]
+    tru_val = fetch_truflation(hist_log)
+    tru_hist = [float(v["tru"]) for k, v in sorted(hist_log.items()) if isinstance(v, dict) and v.get("tru") is not None and float(v["tru"]) != 1.88]
     if tru_hist and tru_hist[-1] != tru_val:
         tru_hist.append(tru_val)
     if len(tru_hist) < 2:
-        tru_hist = [1.90, tru_val]
-  
-    elif tru_hist[-1] != tru_val:
-        tru_hist.append(tru_val)
-    tru_prev = tru_hist[-2] if len(tru_hist) >= 2 else tru_val
+        tru_hist = [tru_val, tru_val]
+    tru_prev = tru_hist[-2]
     tru_left = f"{min(100.0, (tru_val / 5.0) * 100):.1f}"
+    tru_lbl = "Niedrig (< 2%)" if tru_val < 2.0 else ("Moderat" if tru_val <= 3.0 else "Erhöht (> 3%)")
     pin_tru = f'<div title="Gestern: {tru_prev:.2f}%" style="position:absolute;top:-2px;left:{min(100.0, (tru_prev / 5.0) * 100):.1f}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
+
+    kpi_tru_cls = "up" if tru_val <= 2.0 else "down"
+    kpi_tru_txt = "Unter 2.0%-Zielmarke" if tru_val <= 2.0 else f"Über 2.0%-Zielmarke (+{tru_val - 2.0:.2f}%)"
+    html = re.sub(
+        r'(<div class="kpi-label">Truflation US CPI \(Echtzeit\)</div>\s*<div class="kpi-val">)[^<]+(</div>\s*<div class=")(?:up|down)(">)[^<]+(</div>)',
+        rf'\g<1>{tru_val:.2f}%\g<2>{kpi_tru_cls}\g<3>{kpi_tru_txt}\g<4>',
+        html, count=1
+    )
 
     hens_h = [max(10, min(95, 100 - x)) for x in sfg_h]
     hens, hens_prev = hens_h[-1], (hens_h[-2] if len(hens_h) >= 2 else hens_h[-1])
     hens_lbl = "Verlustaversion" if hens >= 60 else ("Ausgeglichen" if hens >= 35 else "Overconfidence")
     pin_hens = f'<div title="Gestern: {hens_prev}" style="position:absolute;top:-2px;left:{hens_prev}%;width:2px;height:17px;background:#64748b;opacity:.75;transform:translateX(-50%)"></div>'
 
-    cfg_h = list((11, 11))
+    cfg_h = [10, 8]
     cfg_lbl = "Extreme Fear"
     try:
-        r = requests.get("https://alternative.me", timeout=6)
+        r = requests.get("https://alternative.me", headers={"Cache-Control": "no-cache"}, timeout=6)
         if r.ok:
             data_fg = r.json()["data"]
             cfg_h = [int(x["value"]) for x in reversed(data_fg)]
@@ -293,7 +336,7 @@ def main():
 
     html = update_baro_cards(html, [
         {"score": sfg, "label": sfg_lbl, "pin": pin_sfg, "left": sfg, "trend": baro_trend_line(sfg_h)},
-        {"score": f"{tru_val:.2f}%", "label": None, "pin": pin_tru, "left": tru_left, "trend": baro_trend_line(tru_hist, is_float=True, unit="%")},
+        {"score": f"{tru_val:.2f}%", "label": tru_lbl, "pin": pin_tru, "left": tru_left, "trend": baro_trend_line(tru_hist, is_float=True, unit="%")},
         {"score": hens, "label": hens_lbl, "pin": pin_hens, "left": hens, "trend": baro_trend_line(hens_h)},
         {"score": fg, "label": cfg_lbl, "pin": pin_cfg, "left": fg, "trend": baro_trend_line(cfg_h)},
     ])
