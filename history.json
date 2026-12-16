@@ -14,42 +14,42 @@
   },
   "_last_crypto": {
     "bitcoin": {
-      "usd": 44724.26953125,
-      "usd_24h_change": -2.1278831013630994,
-      "trend_txt": "7T: -5.7% (\u2198 Abw\u00e4rts)"
-    },
-    "ethereum": {
-      "usd": 1391.4200439453125,
-      "usd_24h_change": 0.5770611678308363,
-      "trend_txt": "7T: -3.5% (\u2198 Abw\u00e4rts)"
-    },
-    "ripple": {
-      "usd": 0.7444999814033508,
-      "usd_24h_change": -0.06121638419597948,
-      "trend_txt": "7T: -5.5% (\u2198 Abw\u00e4rts)"
-    },
-    "solana": {
-      "usd": 55.439998626708984,
-      "usd_24h_change": -0.6338519769970812,
-      "trend_txt": "7T: -6.4% (\u2198 Abw\u00e4rts)"
-    },
-    "aave": {
-      "usd": 86.26000213623047,
-      "usd_24h_change": -0.26534991150592363,
-      "trend_txt": "7T: +1.4% (\u2197 Aufw\u00e4rts)"
-    },
-    "cardano": {
-      "usd": 0.12073999643325806,
-      "usd_24h_change": 2.6700637765890214,
+      "usd": 44293.44140625,
+      "usd_24h_change": -3.070683532877314,
       "trend_txt": "7T: -6.6% (\u2198 Abw\u00e4rts)"
     },
+    "ethereum": {
+      "usd": 1389.010009765625,
+      "usd_24h_change": 0.40285485524984577,
+      "trend_txt": "7T: -3.7% (\u2198 Abw\u00e4rts)"
+    },
+    "ripple": {
+      "usd": 0.7382000088691711,
+      "usd_24h_change": -0.9069002090526319,
+      "trend_txt": "7T: -6.3% (\u2198 Abw\u00e4rts)"
+    },
+    "solana": {
+      "usd": 55.2400016784668,
+      "usd_24h_change": -0.9923102536105297,
+      "trend_txt": "7T: -6.8% (\u2198 Abw\u00e4rts)"
+    },
+    "aave": {
+      "usd": 86.58999633789062,
+      "usd_24h_change": 0.11619258117602559,
+      "trend_txt": "7T: +1.8% (\u2197 Aufw\u00e4rts)"
+    },
+    "cardano": {
+      "usd": 0.12011999636888504,
+      "usd_24h_change": 2.142852843749099,
+      "trend_txt": "7T: -7.1% (\u2198 Abw\u00e4rts)"
+    },
     "dogecoin": {
-      "usd": 0.044610001146793365,
-      "usd_24h_change": -2.481143491878387,
-      "trend_txt": "7T: -8.3% (\u2198 Abw\u00e4rts)"
+      "usd": 0.04405000060796738,
+      "usd_24h_change": -3.705322168999266,
+      "trend_txt": "7T: -9.4% (\u2198 Abw\u00e4rts)"
     }
   },
-  "_last_crypto_time": "Mittwoch, 16.12.2026 \u2022 03:39 CET",
+  "_last_crypto_time": "Mittwoch, 16.12.2026 \u2022 08:01 CET",
   "2026-12-03": {
     "sp500": 7401.2099609375,
     "sfg": 76,
@@ -142,9 +142,9 @@
     "tru": 2.89
   },
   "2026-12-16": {
-    "sp500": 6893.4599609375,
-    "sfg": 29,
-    "hens": 71,
+    "sp500": 6984.580078125,
+    "sfg": 31,
+    "hens": 69,
     "cfg": 8,
     "tru": 2.89
   }
