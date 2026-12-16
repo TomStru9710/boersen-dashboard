@@ -378,17 +378,38 @@ def main():
         html = re.sub(r'(<h2>Executive Market News Summary.*?</h2>).*?(</div>\s*<div class="card">\s*<h2>Behavioral Finance Impuls)', rf'\g<1>\n      {news_html}\n    \g<2>', html, count=1, flags=re.S)
     html = re.sub(r'(<h2>Behavioral Finance Impuls.*?</h2>).*?(</div>\s*</section>)', rf'\g<1>\n      {build_hens_summary(active_idx)}\n    \g<2>', html, count=1, flags=re.S)
 
-    try:
-        df = yf.download(list(WATCH_STOCKS.keys()), period="5d", group_by="ticker", progress=False, threads=False)
-        res = [(s, n, float(df[s]["Close"].dropna().iloc[-1]), ((float(df[s]["Close"].dropna().iloc[-1]) - float(df[s]["Close"].dropna().iloc[-2])) / float(df[s]["Close"].dropna().iloc[-2])) * 100) for s, n in WATCH_STOCKS.items() if len(df[s]["Close"].dropna()) >= 2]
+    res = []
+    for s, n in WATCH_STOCKS.items():
+        ch_s = get_hist(s, "5d")
+        if len(ch_s) >= 2:
+            last_s, prev_s = ch_s[-1], ch_s[-2]
+            pct_s = ((last_s - prev_s) / prev_s) * 100
+            res.append((s, n, last_s, pct_s))
+
+    movers_stamp = stamp
+    if len(res) >= 8:
         res.sort(key=lambda x: x.__getitem__(3), reverse=True)
-        if len(res) >= 8:
-            g_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill up">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(res[:8]))
-            l_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill down">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(reversed(res[-8:])))
-            html = re.sub(r'(<h2>Top 8 Gainers.*?<tbody>).*?(</tbody>)', rf"\g<1>{g_rows}\g<2>", html, count=1, flags=re.S)
-            html = re.sub(r'(<h2>Top 8 Losers.*?<tbody>).*?(</tbody>)', rf"\g<1>{l_rows}\g<2>", html, count=1, flags=re.S)
-    except Exception:
-        pass
+        g_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill up">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(res[:8]))
+        l_rows = "".join(f'<tr><td>{i+1}</td><td><strong>{s}</strong></td><td><span class="pill down">{p:+.2f}%</span></td><td>{n} (${l:,.2f})</td></tr>' for i, (s, n, l, p) in enumerate(reversed(res[-8:])))
+        hist_log["_last_movers"] = {"g": g_rows, "l": l_rows, "time": stamp}
+    elif isinstance(hist_log.get("_last_movers"), dict):
+        g_rows = hist_log["_last_movers"].get("g", "")
+        l_rows = hist_log["_last_movers"].get("l", "")
+        movers_stamp = hist_log["_last_movers"].get("time", stamp)
+    else:
+        g_rows, l_rows = "", ""
+
+    if g_rows and l_rows:
+        html = re.sub(
+            r'(<h2>Top 8 Gainers \(US-Markt\))(.*?<tbody>).*?(</tbody>)',
+            rf'\g<1> <span style="font-size:.75rem;font-weight:500;color:var(--subtle)">• Stand: {movers_stamp}</span>\g<2>{g_rows}\g<3>',
+            html, count=1, flags=re.S
+        )
+        html = re.sub(
+            r'(<h2>Top 8 Losers \(US-Markt\))(.*?<tbody>).*?(</tbody>)',
+            rf'\g<1> <span style="font-size:.75rem;font-weight:500;color:var(--subtle)">• Stand: {movers_stamp}</span>\g<2>{l_rows}\g<3>',
+            html, count=1, flags=re.S
+        )
 
     for idx, tag in enumerate(("tag1", "tag2", "tag3")):
         lbl = (now + timedelta(days=idx)).strftime("%a, %d. %b")
