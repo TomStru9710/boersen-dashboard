@@ -14,42 +14,42 @@
   },
   "_last_crypto": {
     "bitcoin": {
-      "usd": 45477.73046875,
-      "usd_24h_change": 3.38540774026189,
-      "trend_txt": "7T: -3.8% (\u2198 Abw\u00e4rts)"
+      "usd": 44832.75,
+      "usd_24h_change": 1.919161116718435,
+      "trend_txt": "7T: -11.1% (\u2198 Abw\u00e4rts)"
     },
     "ethereum": {
-      "usd": 1439.5,
-      "usd_24h_change": 5.935995613213971,
-      "trend_txt": "7T: +0.7% (\u2192 Seitw\u00e4rts)"
+      "usd": 1430.1800537109375,
+      "usd_24h_change": 5.250120108390411,
+      "trend_txt": "7T: -5.3% (\u2198 Abw\u00e4rts)"
     },
     "ripple": {
-      "usd": 0.7617999911308289,
-      "usd_24h_change": 3.9165794521519164,
-      "trend_txt": "7T: -3.4% (\u2198 Abw\u00e4rts)"
+      "usd": 0.7631000280380249,
+      "usd_24h_change": 4.0939165355467715,
+      "trend_txt": "7T: -6.5% (\u2198 Abw\u00e4rts)"
     },
     "solana": {
-      "usd": 56.86000061035156,
-      "usd_24h_change": 4.996722706449241,
-      "trend_txt": "7T: -4.7% (\u2198 Abw\u00e4rts)"
+      "usd": 55.75,
+      "usd_24h_change": 2.9470142112324,
+      "trend_txt": "7T: -10.6% (\u2198 Abw\u00e4rts)"
     },
     "aave": {
-      "usd": 92.41000366210938,
-      "usd_24h_change": 7.25089730937793,
-      "trend_txt": "7T: +4.3% (\u2197 Aufw\u00e4rts)"
+      "usd": 91.94999694824219,
+      "usd_24h_change": 6.717014278586282,
+      "trend_txt": "7T: -0.9% (\u2192 Seitw\u00e4rts)"
     },
     "cardano": {
-      "usd": 0.1282300055027008,
-      "usd_24h_change": 6.48740922508837,
-      "trend_txt": "7T: +0.5% (\u2192 Seitw\u00e4rts)"
+      "usd": 0.12735000252723694,
+      "usd_24h_change": 5.756618981415312,
+      "trend_txt": "7T: -2.6% (\u2198 Abw\u00e4rts)"
     },
     "dogecoin": {
-      "usd": 0.045809999108314514,
-      "usd_24h_change": 3.9930992782149453,
-      "trend_txt": "7T: -5.6% (\u2198 Abw\u00e4rts)"
+      "usd": 0.04594000056385994,
+      "usd_24h_change": 4.288215072495634,
+      "trend_txt": "7T: -7.0% (\u2198 Abw\u00e4rts)"
     }
   },
-  "_last_crypto_time": "Donnerstag, 17.12.2026 \u2022 14:47 CET",
+  "_last_crypto_time": "Freitag, 18.12.2026 \u2022 08:01 CET",
   "2026-12-03": {
     "sp500": 7401.2099609375,
     "sfg": 76,
@@ -149,14 +149,21 @@
     "tru": 2.89
   },
   "_last_movers": {
-    "g": "<tr><td>1</td><td><strong>AMD</strong></td><td><span class=\"pill up\">+9.30%</span></td><td>AMD ($454.45)</td></tr><tr><td>2</td><td><strong>SMCI</strong></td><td><span class=\"pill up\">+9.25%</span></td><td>Super Micro ($23.04)</td></tr><tr><td>3</td><td><strong>MU</strong></td><td><span class=\"pill up\">+7.87%</span></td><td>Micron ($801.79)</td></tr><tr><td>4</td><td><strong>QCOM</strong></td><td><span class=\"pill up\">+7.69%</span></td><td>Qualcomm ($157.21)</td></tr><tr><td>5</td><td><strong>INTC</strong></td><td><span class=\"pill up\">+4.54%</span></td><td>Intel ($53.65)</td></tr><tr><td>6</td><td><strong>ORCL</strong></td><td><span class=\"pill up\">+3.79%</span></td><td>Oracle ($112.42)</td></tr><tr><td>7</td><td><strong>NVDA</strong></td><td><span class=\"pill up\">+3.41%</span></td><td>NVIDIA ($123.28)</td></tr><tr><td>8</td><td><strong>META</strong></td><td><span class=\"pill up\">+3.07%</span></td><td>Meta ($677.91)</td></tr>",
-    "l": "<tr><td>1</td><td><strong>MSTR</strong></td><td><span class=\"pill down\">-5.51%</span></td><td>Strategy ($53.63)</td></tr><tr><td>2</td><td><strong>COIN</strong></td><td><span class=\"pill down\">-4.13%</span></td><td>Coinbase ($86.57)</td></tr><tr><td>3</td><td><strong>CRM</strong></td><td><span class=\"pill down\">-2.69%</span></td><td>Salesforce ($156.77)</td></tr><tr><td>4</td><td><strong>TSLA</strong></td><td><span class=\"pill down\">-0.72%</span></td><td>Tesla ($363.56)</td></tr><tr><td>5</td><td><strong>SNOW</strong></td><td><span class=\"pill down\">-0.39%</span></td><td>Snowflake ($280.84)</td></tr><tr><td>6</td><td><strong>AAPL</strong></td><td><span class=\"pill down\">-0.34%</span></td><td>Apple ($326.57)</td></tr><tr><td>7</td><td><strong>AMZN</strong></td><td><span class=\"pill down\">-0.23%</span></td><td>Amazon ($250.29)</td></tr><tr><td>8</td><td><strong>MSFT</strong></td><td><span class=\"pill down\">+0.00%</span></td><td>Microsoft ($422.29)</td></tr>",
-    "time": "Donnerstag, 17.12.2026 \u2022 14:47 CET"
+    "g": "<tr><td>1</td><td><strong>NVDA</strong></td><td><span class=\"pill up\">+11.75%</span></td><td>NVIDIA ($137.77)</td></tr><tr><td>2</td><td><strong>AMD</strong></td><td><span class=\"pill up\">+11.60%</span></td><td>AMD ($507.18)</td></tr><tr><td>3</td><td><strong>SMCI</strong></td><td><span class=\"pill up\">+10.42%</span></td><td>Super Micro ($25.44)</td></tr><tr><td>4</td><td><strong>MSTR</strong></td><td><span class=\"pill up\">+9.64%</span></td><td>Strategy ($58.80)</td></tr><tr><td>5</td><td><strong>INTC</strong></td><td><span class=\"pill up\">+9.21%</span></td><td>Intel ($58.59)</td></tr><tr><td>6</td><td><strong>AVGO</strong></td><td><span class=\"pill up\">+7.87%</span></td><td>Broadcom ($389.05)</td></tr><tr><td>7</td><td><strong>COIN</strong></td><td><span class=\"pill up\">+7.28%</span></td><td>Coinbase ($92.87)</td></tr><tr><td>8</td><td><strong>MU</strong></td><td><span class=\"pill up\">+7.24%</span></td><td>Micron ($859.81)</td></tr>",
+    "l": "<tr><td>1</td><td><strong>AAPL</strong></td><td><span class=\"pill down\">+0.66%</span></td><td>Apple ($328.73)</td></tr><tr><td>2</td><td><strong>NFLX</strong></td><td><span class=\"pill down\">+1.48%</span></td><td>Netflix ($60.48)</td></tr><tr><td>3</td><td><strong>SNOW</strong></td><td><span class=\"pill down\">+1.50%</span></td><td>Snowflake ($285.05)</td></tr><tr><td>4</td><td><strong>CRM</strong></td><td><span class=\"pill down\">+1.86%</span></td><td>Salesforce ($159.24)</td></tr><tr><td>5</td><td><strong>TSLA</strong></td><td><span class=\"pill down\">+3.43%</span></td><td>Tesla ($376.03)</td></tr><tr><td>6</td><td><strong>AMZN</strong></td><td><span class=\"pill down\">+3.65%</span></td><td>Amazon ($259.43)</td></tr><tr><td>7</td><td><strong>META</strong></td><td><span class=\"pill down\">+3.82%</span></td><td>Meta ($703.80)</td></tr><tr><td>8</td><td><strong>MSFT</strong></td><td><span class=\"pill down\">+4.00%</span></td><td>Microsoft ($439.20)</td></tr>",
+    "time": "Freitag, 18.12.2026 \u2022 08:01 CET"
   },
   "2026-12-17": {
     "sp500": 6974.080078125,
     "sfg": 39,
     "hens": 61,
+    "cfg": 8,
+    "tru": 2.89
+  },
+  "2026-12-18": {
+    "sp500": 7196.60009765625,
+    "sfg": 44,
+    "hens": 56,
     "cfg": 8,
     "tru": 2.89
   }
