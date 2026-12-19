@@ -14,42 +14,42 @@
   },
   "_last_crypto": {
     "bitcoin": {
-      "usd": 46997.98046875,
-      "usd_24h_change": 4.970559082110275,
-      "trend_txt": "7T: +0.3% (\u2192 Seitw\u00e4rts)"
+      "usd": 47187.12890625,
+      "usd_24h_change": 3.2477219510143827,
+      "trend_txt": "7T: +0.7% (\u2192 Seitw\u00e4rts)"
     },
     "ethereum": {
-      "usd": 1563.77001953125,
-      "usd_24h_change": 8.955382179357017,
-      "trend_txt": "7T: +8.0% (\u2197 Aufw\u00e4rts)"
+      "usd": 1561.050048828125,
+      "usd_24h_change": 3.0536816076156494,
+      "trend_txt": "7T: +7.8% (\u2197 Aufw\u00e4rts)"
     },
     "ripple": {
-      "usd": 0.7936999797821045,
-      "usd_24h_change": 4.290124762106153,
-      "trend_txt": "7T: +1.7% (\u2197 Aufw\u00e4rts)"
+      "usd": 0.7961000204086304,
+      "usd_24h_change": 3.3905519896946505,
+      "trend_txt": "7T: +2.0% (\u2197 Aufw\u00e4rts)"
     },
     "solana": {
-      "usd": 60.08000183105469,
-      "usd_24h_change": 7.309299182834886,
-      "trend_txt": "7T: +3.8% (\u2197 Aufw\u00e4rts)"
+      "usd": 60.22999954223633,
+      "usd_24h_change": 4.396286520589707,
+      "trend_txt": "7T: +4.1% (\u2197 Aufw\u00e4rts)"
     },
     "aave": {
-      "usd": 96.20999908447266,
-      "usd_24h_change": 5.018590394554746,
+      "usd": 96.26000213623047,
+      "usd_24h_change": -0.20162181774289398,
       "trend_txt": "7T: +6.9% (\u2197 Aufw\u00e4rts)"
     },
     "cardano": {
-      "usd": 0.13549000024795532,
-      "usd_24h_change": 6.771627801783814,
-      "trend_txt": "7T: +9.1% (\u2197 Aufw\u00e4rts)"
+      "usd": 0.13459999859333038,
+      "usd_24h_change": 2.7622131516158093,
+      "trend_txt": "7T: +8.4% (\u2197 Aufw\u00e4rts)"
     },
     "dogecoin": {
       "usd": 0.04994000121951103,
-      "usd_24h_change": 9.63776356633368,
+      "usd_24h_change": 4.16753533380479,
       "trend_txt": "7T: +6.5% (\u2197 Aufw\u00e4rts)"
     }
   },
-  "_last_crypto_time": "Samstag, 19.12.2026 \u2022 08:01 CET",
+  "_last_crypto_time": "Samstag, 19.12.2026 \u2022 13:47 CET",
   "2026-12-03": {
     "sp500": 7401.2099609375,
     "sfg": 76,
@@ -151,7 +151,7 @@
   "_last_movers": {
     "g": "<tr><td>1</td><td><strong>PLTR</strong></td><td><span class=\"pill up\">+4.86%</span></td><td>Palantir ($204.26)</td></tr><tr><td>2</td><td><strong>TSLA</strong></td><td><span class=\"pill up\">+4.60%</span></td><td>Tesla ($393.33)</td></tr><tr><td>3</td><td><strong>SNOW</strong></td><td><span class=\"pill up\">+3.45%</span></td><td>Snowflake ($294.88)</td></tr><tr><td>4</td><td><strong>MSFT</strong></td><td><span class=\"pill up\">+2.95%</span></td><td>Microsoft ($452.15)</td></tr><tr><td>5</td><td><strong>AAPL</strong></td><td><span class=\"pill up\">+2.75%</span></td><td>Apple ($337.76)</td></tr><tr><td>6</td><td><strong>NVDA</strong></td><td><span class=\"pill up\">+2.50%</span></td><td>NVIDIA ($141.22)</td></tr><tr><td>7</td><td><strong>SMCI</strong></td><td><span class=\"pill up\">+2.44%</span></td><td>Super Micro ($26.06)</td></tr><tr><td>8</td><td><strong>AMZN</strong></td><td><span class=\"pill up\">+1.91%</span></td><td>Amazon ($264.38)</td></tr>",
     "l": "<tr><td>1</td><td><strong>MU</strong></td><td><span class=\"pill down\">-6.22%</span></td><td>Micron ($806.37)</td></tr><tr><td>2</td><td><strong>CRM</strong></td><td><span class=\"pill down\">-0.99%</span></td><td>Salesforce ($157.66)</td></tr><tr><td>3</td><td><strong>INTC</strong></td><td><span class=\"pill down\">+0.36%</span></td><td>Intel ($58.80)</td></tr><tr><td>4</td><td><strong>ORCL</strong></td><td><span class=\"pill down\">+0.37%</span></td><td>Oracle ($120.46)</td></tr><tr><td>5</td><td><strong>QCOM</strong></td><td><span class=\"pill down\">+0.50%</span></td><td>Qualcomm ($168.85)</td></tr><tr><td>6</td><td><strong>AVGO</strong></td><td><span class=\"pill down\">+0.51%</span></td><td>Broadcom ($391.05)</td></tr><tr><td>7</td><td><strong>MSTR</strong></td><td><span class=\"pill down\">+0.60%</span></td><td>Strategy ($59.15)</td></tr><tr><td>8</td><td><strong>COIN</strong></td><td><span class=\"pill down\">+0.86%</span></td><td>Coinbase ($93.67)</td></tr>",
-    "time": "Samstag, 19.12.2026 \u2022 08:01 CET"
+    "time": "Samstag, 19.12.2026 \u2022 13:47 CET"
   },
   "2026-12-17": {
     "sp500": 6974.080078125,
